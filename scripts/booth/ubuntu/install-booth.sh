@@ -17,6 +17,8 @@ CHROME_POLICY="/etc/opt/chrome/policies/managed/opencpr.json"
 GDM_CONFIG="/etc/gdm3/custom.conf"
 USER_UNIT_DIR="$HOME/.config/systemd/user"
 KIOSK_SERVICE="opencpr-kiosk.service"
+WIFI_SERVICE="opencpr-wifi-helper.service"
+WIFI_POLKIT_RULE="/etc/polkit-1/rules.d/50-opencpr-wifi.rules"
 
 step() { echo; echo "==> $*"; }
 wrote() { echo "    wrote $1"; }
@@ -143,6 +145,19 @@ else
   echo "      systemctl --user daemon-reload && systemctl --user enable --now $KIOSK_SERVICE"
 fi
 
+step "Wi-Fi helper"
+sed "s|__KIOSK_USER__|$KIOSK_USER|g" "$SCRIPT_DIR/50-opencpr-wifi.rules" >"$TMP_DIR/50-opencpr-wifi.rules"
+install_root_file 0644 "$TMP_DIR/50-opencpr-wifi.rules" "$WIFI_POLKIT_RULE"
+sed "s|__REPO_DIR__|$REPO_DIR|g" "$SCRIPT_DIR/$WIFI_SERVICE" >"$TMP_DIR/$WIFI_SERVICE"
+install -D -m 0644 "$TMP_DIR/$WIFI_SERVICE" "$USER_UNIT_DIR/$WIFI_SERVICE"
+wrote "$USER_UNIT_DIR/$WIFI_SERVICE"
+if systemctl --user daemon-reload && systemctl --user enable "$WIFI_SERVICE" && systemctl --user restart "$WIFI_SERVICE"; then
+  echo "    running $WIFI_SERVICE on 127.0.0.1:8790"
+else
+  echo "    could not talk to the user systemd instance; after the reboot run:"
+  echo "      systemctl --user daemon-reload && systemctl --user enable --now $WIFI_SERVICE"
+fi
+
 cat <<CHECKLIST
 
 Done. Next:
@@ -154,4 +169,6 @@ Done. Next:
 
 Recovery, from ssh or Ctrl+Alt+F3:  systemctl --user restart $KIOSK_SERVICE
 Logs:                                journalctl --user -u $KIOSK_SERVICE
+Wi-Fi helper:                        curl -s 127.0.0.1:8790/wifi/status
+                                     journalctl --user -u $WIFI_SERVICE
 CHECKLIST

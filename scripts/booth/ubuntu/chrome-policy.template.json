@@ -5,6 +5,7 @@
       "devices": [{ "vendor_id": 9025 }]
     }
   ],
+  "LocalNetworkAccessAllowedForUrls": ["__KIOSK_URL__"],
   "DefaultNotificationsSetting": 2,
   "PasswordManagerEnabled": false,
   "TranslateEnabled": false,
