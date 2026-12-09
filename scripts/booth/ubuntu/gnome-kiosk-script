@@ -1,0 +1,9 @@
+#!/bin/sh
+#
+# Installed to ~/.local/bin/gnome-kiosk-script by install-booth.sh. The GNOME
+# Kiosk session runs it as its only app, and restarts it whenever it exits.
+# Chrome itself runs in opencpr-kiosk.service, which update-firmware.sh and
+# recovery restart with systemctl, so this only starts that unit.
+
+systemctl --user start --no-block opencpr-kiosk.service
+exec sleep infinity

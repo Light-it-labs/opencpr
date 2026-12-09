@@ -9,6 +9,3 @@ ExecStart=__REPO_DIR__/scripts/booth/ubuntu/start-kiosk.sh
 Restart=always
 RestartSec=3
 TimeoutStopSec=5
-
-[Install]
-WantedBy=graphical-session.target
