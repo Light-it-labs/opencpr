@@ -17,6 +17,9 @@ CHROME_POLICY="/etc/opt/chrome/policies/managed/opencpr.json"
 GDM_CONFIG="/etc/gdm3/custom.conf"
 USER_UNIT_DIR="$HOME/.config/systemd/user"
 KIOSK_SERVICE="opencpr-kiosk.service"
+WIFI_SERVICE="opencpr-wifi-helper.service"
+WIFI_POLKIT_RULE="/etc/polkit-1/rules.d/50-opencpr-wifi.rules"
+KIOSK_SCRIPT="$HOME/.local/bin/gnome-kiosk-script"
 
 step() { echo; echo "==> $*"; }
 wrote() { echo "    wrote $1"; }
@@ -36,7 +39,8 @@ install_root_file() {
 
 step "Installing packages"
 sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates gnupg jq git python3
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates gnupg jq git python3 \
+  gnome-kiosk gnome-kiosk-script-session
 if ! sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq unclutter-xfixes; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq unclutter
 fi
@@ -126,32 +130,50 @@ gset org.gnome.desktop.screensaver idle-activation-enabled false
 gset org.gnome.desktop.lockdown disable-lock-screen true
 gset org.gnome.settings-daemon.plugins.power sleep-inactive-ac-type "'nothing'"
 gset org.gnome.settings-daemon.plugins.power sleep-inactive-battery-type "'nothing'"
-gset org.gnome.desktop.notifications show-banners false
-gset org.gnome.shell.extensions.dash-to-dock dock-fixed false
-gset org.gnome.shell.extensions.dash-to-dock autohide true
 
 step "Kiosk service"
-chmod +x "$SCRIPT_DIR/start-kiosk.sh" "$SCRIPT_DIR/update-firmware.sh"
+chmod +x "$SCRIPT_DIR/start-kiosk.sh" "$SCRIPT_DIR/update-firmware.sh" "$SCRIPT_DIR/switch-session.sh"
+# Earlier installs enabled the unit for every graphical session, the maintenance desktop included.
+systemctl --user disable "$KIOSK_SERVICE" >/dev/null 2>&1 || true
+rm -f "$USER_UNIT_DIR/graphical-session.target.wants/$KIOSK_SERVICE"
 sed "s|__REPO_DIR__|$REPO_DIR|g" "$SCRIPT_DIR/opencpr-kiosk.service" >"$TMP_DIR/$KIOSK_SERVICE"
 install -D -m 0644 "$TMP_DIR/$KIOSK_SERVICE" "$USER_UNIT_DIR/$KIOSK_SERVICE"
 wrote "$USER_UNIT_DIR/$KIOSK_SERVICE"
 sudo loginctl enable-linger "$KIOSK_USER"
-if systemctl --user daemon-reload && systemctl --user enable "$KIOSK_SERVICE"; then
-  echo "    enabled $KIOSK_SERVICE (starts with the graphical session)"
+systemctl --user daemon-reload || echo "    could not talk to the user systemd instance; the reboot loads the unit"
+
+step "GNOME Kiosk session for $KIOSK_USER"
+install -D -m 0755 "$SCRIPT_DIR/gnome-kiosk-script" "$KIOSK_SCRIPT"
+wrote "$KIOSK_SCRIPT"
+"$SCRIPT_DIR/switch-session.sh" kiosk
+
+step "Wi-Fi helper"
+sed "s|__KIOSK_USER__|$KIOSK_USER|g" "$SCRIPT_DIR/50-opencpr-wifi.rules" >"$TMP_DIR/50-opencpr-wifi.rules"
+install_root_file 0644 "$TMP_DIR/50-opencpr-wifi.rules" "$WIFI_POLKIT_RULE"
+sed "s|__REPO_DIR__|$REPO_DIR|g" "$SCRIPT_DIR/$WIFI_SERVICE" >"$TMP_DIR/$WIFI_SERVICE"
+install -D -m 0644 "$TMP_DIR/$WIFI_SERVICE" "$USER_UNIT_DIR/$WIFI_SERVICE"
+wrote "$USER_UNIT_DIR/$WIFI_SERVICE"
+if systemctl --user daemon-reload && systemctl --user enable "$WIFI_SERVICE" && systemctl --user restart "$WIFI_SERVICE"; then
+  echo "    running $WIFI_SERVICE on 127.0.0.1:8790"
 else
   echo "    could not talk to the user systemd instance; after the reboot run:"
-  echo "      systemctl --user daemon-reload && systemctl --user enable --now $KIOSK_SERVICE"
+  echo "      systemctl --user daemon-reload && systemctl --user enable --now $WIFI_SERVICE"
 fi
 
 cat <<CHECKLIST
 
 Done. Next:
   1. Reboot: sudo reboot
-     The computer logs in as $KIOSK_USER and the kiosk opens $KIOSK_URL on its own.
+     The computer logs in as $KIOSK_USER into the GNOME Kiosk session and the kiosk
+     opens $KIOSK_URL on its own.
   2. First run with a keyboard attached: complete /setup (location and Arduino mode)
      and grant the serial port once when Chrome asks.
   3. Confirm the booth shows up in the admin portal, then remove the keyboard.
 
 Recovery, from ssh or Ctrl+Alt+F3:  systemctl --user restart $KIOSK_SERVICE
+Normal desktop for maintenance:      $SCRIPT_DIR/switch-session.sh desktop && sudo systemctl restart gdm3
+Back to the kiosk:                   $SCRIPT_DIR/switch-session.sh kiosk && sudo systemctl restart gdm3
 Logs:                                journalctl --user -u $KIOSK_SERVICE
+Wi-Fi helper:                        curl -s 127.0.0.1:8790/wifi/status
+                                     journalctl --user -u $WIFI_SERVICE
 CHECKLIST

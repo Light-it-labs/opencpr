@@ -198,6 +198,50 @@
     "messages": {
       "portRequestError": "Serial port selection cancelled. Arduino mode requires a device connection.",
       "unsupportedBrowser": "This kiosk needs Chrome or Edge over HTTPS to reach the sensor."
+    },
+    "wifi": {
+      "label": "Wi-Fi",
+      "checking": "Checking Wi-Fi…",
+      "unavailable": "Wi-Fi setup is not available on this device.",
+      "refresh": "Refresh",
+      "networksTitle": "Wi-Fi networks",
+      "choose": "Choose Wi-Fi network",
+      "change": "Change network",
+      "close": "Close",
+      "inUse": "Connected",
+      "signal": "Signal {signal}%",
+      "scanning": "Searching for networks…",
+      "scanError": "Could not list networks. Tap Refresh to try again.",
+      "empty": "No networks found. Tap Refresh to search again.",
+      "password": "Network password",
+      "passwordTitle": "Password for {ssid}",
+      "showPassword": "Show",
+      "hidePassword": "Hide",
+      "keyboard": {
+        "label": "On-screen keyboard",
+        "shift": "Shift",
+        "backspace": "Delete",
+        "space": "space",
+        "numbers": "123",
+        "symbols": "#+=",
+        "letters": "ABC"
+      },
+      "connect": "Connect",
+      "cancel": "Cancel",
+      "connecting": "Connecting…",
+      "connected": "Connected to {ssid}",
+      "status": {
+        "disconnected": "Not connected to any Wi-Fi network",
+        "portal": "The network needs a login page before it gives internet access",
+        "noInternet": "No internet on this network",
+        "unknown": "Internet access not confirmed"
+      },
+      "errors": {
+        "wrong_password": "Wrong password. Check it and try again.",
+        "not_found": "That network is out of range. Tap Refresh and try again.",
+        "no_device": "This device has no Wi-Fi adapter.",
+        "failed": "Could not connect. Try again."
+      }
     }
   },
   "register": {

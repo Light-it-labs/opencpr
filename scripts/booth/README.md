@@ -34,7 +34,7 @@ Both platforms read `~/.config/opencpr/booth.env`, created from [`booth.env.exam
 - 64 GB SSD; 128 GB recommended
 - Two free USB-A ports: one for the Arduino, one for the touchscreen's touch cable
 - HDMI or DisplayPort output. Units with DisplayPort only need a DP-to-HDMI cable
-- Ethernet preferred; Wi-Fi optional
+- Wi-Fi or Ethernet. On Ubuntu, staff join the venue's Wi-Fi by touch, from the kiosk's `/setup` screen or the local page the booth opens while it is offline; Ethernet needs no setup
 - Audio out for the metronome, over HDMI or the 3.5 mm jack
 - A BIOS option to power on after power loss, so the booth comes back on its own after an outage
 

@@ -29,7 +29,7 @@ The shopping list with quantities is in [Getting started, What to buy](getting-s
 
 **Measurement-only firmware.** The board reports what it measured: timestamps and millimeters. Whether a compression was deep enough, released fully or at the right rate is decided on the kiosk, in one scoring module. The board and the app can never disagree, and past runs can be re-scored when the rules change.
 
-**A mini PC running Chrome.** The kiosk talks to the board over Web Serial, which only Chrome and Edge implement, and the booth runs Google Chrome's official build. So the booth computer is an x86-64 mini PC with Ubuntu (recommended) or a Mac. A refurbished business mini is cheap, quiet, and often better value than a new N100 box. It boots into the kiosk by itself after a power cut, and nothing else runs on it.
+**A mini PC running Chrome.** The kiosk talks to the board over Web Serial, which only Chrome and Edge implement, and the booth runs Google Chrome's official build. So the booth computer is an x86-64 mini PC with Ubuntu (recommended) or a Mac. A refurbished business mini is cheap, quiet, and often better value than a new N100 box. It boots into the kiosk by itself after a power cut, and nothing else runs on it. On Ubuntu it runs in a GNOME Kiosk session with no desktop around Chrome, and joins the venue's Wi-Fi by touch, so it needs no Ethernet cable.
 
 ## Prototype on your desk
 
