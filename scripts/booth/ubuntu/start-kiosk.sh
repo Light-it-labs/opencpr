@@ -33,22 +33,19 @@ if ! command -v "$CHROME" >/dev/null 2>&1; then
   exit 1
 fi
 
-wait_for_network() {
-  if command -v nm-online >/dev/null 2>&1; then
-    nm-online -q --timeout 60 || echo "NetworkManager reports no connection yet; trying the kiosk address anyway."
-  fi
-  local attempt
-  for attempt in $(seq 1 30); do
-    if curl -fsS -o /dev/null --max-time 5 "$KIOSK_URL/"; then
+OFFLINE_URL="http://127.0.0.1:8790/"
+
+# opencpr-wifi-helper.service starts with the user session, possibly a moment after this.
+wait_for_wifi_helper() {
+  for _ in $(seq 1 10); do
+    if curl -fsS -o /dev/null --max-time 1 "$OFFLINE_URL"; then
       return 0
     fi
-    [ "$attempt" -eq 1 ] && echo "Waiting for $KIOSK_URL…"
-    sleep 2
+    sleep 1
   done
-  echo "$KIOSK_URL is still unreachable; starting Chrome anyway."
+  echo "The Wi-Fi helper is not answering on $OFFLINE_URL."
+  return 1
 }
-
-wait_for_network
 
 KIOSK_PATH="/"
 if [ -f "$NEXT_PATH_FILE" ]; then
@@ -79,7 +76,15 @@ if command -v unclutter >/dev/null 2>&1; then
   fi
 fi
 
-echo "Starting the kiosk on $KIOSK_URL$KIOSK_PATH"
+# The local page shows "Connecting…" and opens KIOSK_URL plus this path once online.
+if wait_for_wifi_helper; then
+  START_URL="$OFFLINE_URL?next=$(jq -rn --arg path "$KIOSK_PATH" '$path | @uri')"
+else
+  START_URL="$KIOSK_URL$KIOSK_PATH"
+  echo "Starting Chrome on the kiosk address instead."
+fi
+
+echo "Starting the kiosk on $START_URL"
 exec "$CHROME" \
   --kiosk \
   --user-data-dir="$KIOSK_PROFILE" \
@@ -93,4 +98,4 @@ exec "$CHROME" \
   --password-store=basic \
   --remote-debugging-port=9222 \
   --remote-allow-origins=http://127.0.0.1:9222 \
-  "$KIOSK_URL$KIOSK_PATH"
+  "$START_URL"

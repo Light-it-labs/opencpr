@@ -1,0 +1,708 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-text="title">Connect the booth to Wi-Fi</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --page: #f3efe6;
+    --card: #fbf9f4;
+    --card-raised: #ece6da;
+    --ink: #2a171b;
+    --ink-muted: #6e5559;
+    --primary: #b23a2e;
+    --primary-ink: #fbf9f4;
+    --pressed: #e1dacb;
+    --field: #ffffff;
+    --field-ink: #2a171b;
+    --border: #cfc6b5;
+    --danger: #c4473a;
+    --danger-ink: #2a171b;
+    --info: #f7e2dd;
+    --radius-card: 24px;
+    --radius-key: 12px;
+    --radius-field: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100dvh; overflow: hidden; }
+  body {
+    font-family: "Funnel Sans", "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Cantarell", "Fira Sans",
+      "Droid Sans", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 20px;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+  }
+  [hidden] { display: none !important; }
+  h1, h2, p { margin: 0; }
+  svg.icon { width: 1.2em; height: 1.2em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .logo { display: inline-flex; align-items: center; gap: 8px; font-size: 28px; line-height: 1; letter-spacing: -0.025em; color: var(--ink); }
+  .logo svg { width: 1.4em; height: 1.4em; margin-right: -4px; }
+  .logo b { font-weight: 700; }
+
+  button {
+    font: inherit;
+    font-weight: 500;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 12px 24px;
+    border-radius: 9999px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    transition: background-color 150ms ease, opacity 150ms ease;
+  }
+  button:active, button[aria-pressed="true"] { background: var(--pressed); }
+  button:disabled { opacity: 0.5; pointer-events: none; }
+  .primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
+  .primary:active { background: #a8352a; }
+
+  .connecting {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 24px;
+    background: var(--page);
+    text-align: center;
+  }
+  .connecting .logo { font-size: 40px; margin-bottom: 24px; }
+  .connecting h1 { font-size: 48px; font-weight: 700; }
+  .connecting p { color: var(--ink-muted); font-size: 24px; max-width: 900px; line-height: 1.4; min-height: 1.4em; }
+  .spinner { width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--border); border-top-color: var(--primary); animation: spin 900ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+  .page { height: 100%; display: flex; justify-content: center; padding: 32px; }
+  .card {
+    width: 100%;
+    max-width: 1080px;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 36px;
+    border-radius: var(--radius-card);
+    background: var(--card);
+    border: 1px solid var(--border);
+  }
+  .intro h1 { font-size: 32px; font-weight: 700; margin: 24px 0 8px; }
+  .intro p, .note { color: var(--ink-muted); line-height: 1.4; }
+  .status { display: flex; align-items: center; gap: 16px; padding: 16px 16px 16px 24px; border-radius: 9999px; background: var(--page); }
+  .status p { flex: 1; line-height: 1.35; }
+  .message { border-radius: 16px; padding: 16px 20px; line-height: 1.4; }
+  .message.error { background: var(--info); border: 1px solid var(--danger); color: var(--danger-ink); }
+  .message.info { background: var(--page); border: 1px solid var(--border); color: var(--ink); }
+
+  .network-view { display: flex; flex-direction: column; gap: 16px; min-height: 0; flex: 1; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .toolbar h2 { font-size: 24px; font-weight: 500; }
+  .networks { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
+  .networks button { width: 100%; min-height: 72px; justify-content: space-between; padding: 12px 28px; gap: 20px; }
+  .networks button[aria-current="true"] { border: 2px solid var(--primary); }
+  .networks .name { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .networks .ssid { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .networks .meta { display: flex; align-items: center; gap: 16px; color: var(--ink-muted); white-space: nowrap; }
+  .networks .connected { display: inline-flex; align-items: center; gap: 6px; color: var(--primary); font-size: 18px; }
+  .bars { width: 28px; height: 24px; flex: none; fill: currentColor; }
+  .bars rect { opacity: 0.25; }
+  .bars[data-level="1"] rect:nth-child(-n+1),
+  .bars[data-level="2"] rect:nth-child(-n+2),
+  .bars[data-level="3"] rect:nth-child(-n+3),
+  .bars[data-level="4"] rect { opacity: 1; }
+
+  .password-view { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--card); }
+  .password-form { height: 50%; width: 100%; max-width: 896px; margin: 0 auto; padding: 0 40px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .password-form h2 { font-size: 30px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .password-row { display: flex; gap: 12px; }
+  .password-row input {
+    flex: 1;
+    min-width: 0;
+    font: inherit;
+    font-size: 24px;
+    min-height: 72px;
+    padding: 0 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-field);
+    background: var(--field);
+    color: var(--field-ink);
+    letter-spacing: 1px;
+    outline: none;
+  }
+  .password-row input::placeholder { color: var(--ink-muted); }
+  .actions { display: flex; gap: 12px; justify-content: flex-end; }
+  .actions button { min-width: 160px; }
+  .keyboard { height: 50%; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-top: 1px solid var(--border); background: var(--page); }
+  .keyboard .row { flex: 1; display: flex; gap: 12px; min-height: 0; }
+  .keyboard button { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; padding: 0; border: none; border-radius: var(--radius-key); background: var(--card); font-size: 26px; box-shadow: 0 1px 0 var(--border); }
+  .keyboard .row > span { flex: 1 1 0; }
+  .keyboard .fn { background: var(--card-raised); font-size: 24px; }
+  .keyboard button:active { background: var(--pressed); }
+  .keyboard .fn[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="0 0 40 40">
+    <rect x="8.5" y="5" width="14" height="24" rx="7" fill="#C8372D" transform="rotate(-45 15.5 17)"/>
+    <rect x="17.5" y="5" width="14" height="24" rx="7" fill="#F2A79E" transform="rotate(45 24.5 17)" style="mix-blend-mode: multiply"/>
+  </symbol>
+</svg>
+<section id="connecting" class="connecting">
+  <span class="logo" role="img" aria-label="OpenCPR"><svg aria-hidden="true"><use href="#mark"/></svg><span>Open<b>CPR</b></span></span>
+  <div class="spinner" aria-hidden="true"></div>
+  <h1 data-text="connecting">Connecting…</h1>
+  <p id="connecting-status"></p>
+  <button type="button" id="choose-wifi" data-text="chooseWifi">Choose a Wi-Fi network</button>
+</section>
+<main id="wifi" class="page" hidden>
+  <div class="card">
+    <div class="intro">
+      <span class="logo" role="img" aria-label="OpenCPR"><svg aria-hidden="true"><use href="#mark"/></svg><span>Open<b>CPR</b></span></span>
+      <h1 data-text="title">Connect the booth to Wi-Fi</h1>
+      <p data-text="intro">There is no internet connection. Choose the venue's network so the booth can open the training.</p>
+    </div>
+
+    <section class="status">
+      <p id="status"></p>
+      <button type="button" id="open-kiosk" data-text="openKiosk" hidden>Go to the training</button>
+    </section>
+
+    <div id="message" class="message" role="alert" hidden></div>
+
+    <section id="network-view" class="network-view">
+      <div class="toolbar">
+        <h2 data-text="networks">Available networks</h2>
+        <button type="button" id="refresh">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+          <span data-text="refresh">Refresh</span>
+        </button>
+      </div>
+      <p id="network-note" class="note"></p>
+      <ul id="networks" class="networks"></ul>
+    </section>
+  </div>
+
+  <section id="password-view" class="password-view" role="dialog" aria-modal="true" aria-labelledby="password-title" hidden>
+    <div class="password-form">
+      <h2 id="password-title"></h2>
+      <div class="password-row">
+        <input id="password" type="password" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" id="toggle-password" aria-pressed="false"></button>
+      </div>
+      <div id="password-message" class="message" role="alert" hidden></div>
+      <div class="actions">
+        <button type="button" id="cancel" data-text="cancel">Cancel</button>
+        <button type="button" id="connect" class="primary" data-text="connect">Connect</button>
+      </div>
+    </div>
+    <div id="keyboard" class="keyboard" role="group"></div>
+  </section>
+</main>
+<script>
+"use strict";
+
+const KIOSK_URL = __KIOSK_URL__;
+const STATUS_POLL_MS = 3000;
+const SHOW_WIFI_AFTER_MS = 15000;
+const STRINGS = {
+  en: {
+    title: "Connect the booth to Wi-Fi",
+    intro: "There is no internet connection. Choose the venue's network so the booth can open the training.",
+    connecting: "Connecting…",
+    chooseWifi: "Choose a Wi-Fi network",
+    openKiosk: "Go to the training",
+    networks: "Available networks",
+    refresh: "Refresh",
+    cancel: "Cancel",
+    connect: "Connect",
+    password: "Password",
+    keyboard: "On-screen keyboard",
+    shift: "Shift",
+    backspace: "Delete",
+    space: "space",
+    show: "Show",
+    hide: "Hide",
+    checking: "Checking the connection…",
+    searching: "Searching for networks…",
+    noNetworks: "No networks found. Tap “Refresh” to search again.",
+    searchFailed: "Could not search for networks. Tap “Refresh”.",
+    connected: "Connected",
+    signalGood: "good signal",
+    signalFair: "fair signal",
+    signalWeak: "weak signal",
+    secured: "password protected",
+    open: "open",
+    online: "Internet is up. Opening the training…",
+    kioskDown: "Internet is up, but the training does not respond. Retrying on its own.",
+    noKioskUrl: "This booth has no kiosk address. Set KIOSK_URL in ~/.config/opencpr/booth.env, then restart the booth.",
+    statusFailed: "Could not read the Wi-Fi status.",
+    offline: "No internet connection.",
+    portal: "the venue's network asks to sign in on a web page, which this booth cannot do. Ask the venue for a network without a sign-in page, or choose another network.",
+    portalStatus: (portal) => `No internet: ${portal}`,
+    portalConnecting: (ssid, portal) => `Connected to ${ssid || "the network"}, but ${portal}`,
+    waiting: "Still no internet on this network. Waiting…",
+    waitingConnecting: (ssid) => `Connected to ${ssid}, but still no internet. Waiting…`,
+    joiningKnown: (ssid) => `Connecting to “${ssid}”…`,
+    knownNetwork: (ssid) => `Wi-Fi network “${ssid}”`,
+    passwordFor: (ssid) => `Password for “${ssid}”`,
+    joining: (ssid) => `Connecting to “${ssid}”… this can take up to a minute.`,
+    joined: (ssid) => `Connected to “${ssid}”. Checking the internet…`,
+    kioskNotYet: "The training does not respond yet. Check that the booth has internet.",
+    errors: {
+      wrong_password: "The password is not correct. Check it and try again.",
+      not_found: "That network is no longer in range. Tap “Refresh” and choose another one.",
+      no_device: "This booth has no Wi-Fi.",
+      failed: "Could not connect to the network. Try again.",
+    },
+  },
+  es: {
+    title: "Conectar el equipo a Wi-Fi",
+    intro: "No hay conexión a internet. Elegí la red del lugar para que el equipo pueda abrir el entrenamiento.",
+    connecting: "Conectando…",
+    chooseWifi: "Elegir red Wi-Fi",
+    openKiosk: "Ir al entrenamiento",
+    networks: "Redes disponibles",
+    refresh: "Actualizar",
+    cancel: "Cancelar",
+    connect: "Conectar",
+    password: "Contraseña",
+    keyboard: "Teclado en pantalla",
+    shift: "Mayúsculas",
+    backspace: "Borrar",
+    space: "espacio",
+    show: "Mostrar",
+    hide: "Ocultar",
+    checking: "Revisando la conexión…",
+    searching: "Buscando redes…",
+    noNetworks: "No se encontraron redes. Tocá «Actualizar» para buscar de nuevo.",
+    searchFailed: "No se pudo buscar redes. Tocá «Actualizar».",
+    connected: "Conectada",
+    signalGood: "señal buena",
+    signalFair: "señal media",
+    signalWeak: "señal débil",
+    secured: "con contraseña",
+    open: "abierta",
+    online: "Hay internet. Abriendo el entrenamiento…",
+    kioskDown: "Hay internet, pero el entrenamiento no responde. Se vuelve a intentar solo.",
+    noKioskUrl: "Este equipo no tiene la dirección del kiosco. Definí KIOSK_URL en ~/.config/opencpr/booth.env y reiniciá el equipo.",
+    statusFailed: "No se pudo consultar el estado del Wi-Fi.",
+    offline: "Sin conexión a internet.",
+    portal: "la red de este lugar pide iniciar sesión en una página web y este equipo no puede hacerlo. Pedí al lugar una red sin página de inicio de sesión, o elegí otra red.",
+    portalStatus: (portal) => `Sin internet: ${portal}`,
+    portalConnecting: (ssid, portal) => `Conectado a ${ssid || "la red"}, pero ${portal}`,
+    waiting: "Todavía sin internet en esta red. Esperando…",
+    waitingConnecting: (ssid) => `Conectado a ${ssid}, pero todavía sin internet. Esperando…`,
+    joiningKnown: (ssid) => `Conectando a «${ssid}»…`,
+    knownNetwork: (ssid) => `Red Wi-Fi «${ssid}»`,
+    passwordFor: (ssid) => `Contraseña de «${ssid}»`,
+    joining: (ssid) => `Conectando a «${ssid}»… puede tardar hasta un minuto.`,
+    joined: (ssid) => `Conectado a «${ssid}». Comprobando internet…`,
+    kioskNotYet: "El entrenamiento todavía no responde. Revisá que el equipo tenga internet.",
+    errors: {
+      wrong_password: "La contraseña no es correcta. Revisala e intentá de nuevo.",
+      not_found: "Esa red ya no está al alcance. Tocá «Actualizar» y elegí otra.",
+      no_device: "Este equipo no tiene Wi-Fi.",
+      failed: "No se pudo conectar a la red. Intentá de nuevo.",
+    },
+  },
+};
+const LANGUAGE = (navigator.language || "en").toLowerCase().startsWith("es") ? "es" : "en";
+const T = STRINGS[LANGUAGE];
+// iOS layout, minus the non-ASCII keys (€ £ ¥ •) a Wi-Fi password cannot contain; ` takes their place.
+const KEYBOARD_PAGES = {
+  letters: ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
+  numbers: ["1234567890", "-/:;()$&@\"", ".,?!'"],
+  symbols: ["[]{}#%^*+=", "_\\|~<>`", ".,?!'"],
+};
+const KEYS_PER_ROW = 10;
+const DOUBLE_TAP_MS = 400;
+
+const elements = Object.fromEntries(
+  ["connecting", "connecting-status", "choose-wifi", "wifi", "status", "open-kiosk", "message", "network-view", "refresh", "network-note", "networks", "password-view",
+    "password-title", "password", "toggle-password", "password-message", "keyboard", "cancel", "connect"]
+    .map((id) => [id, document.getElementById(id)]),
+);
+
+const state = {
+  selected: null, connecting: false, page: "letters", shift: "off", lastShiftTap: 0, noDevice: false, wifiShown: false, leaving: false,
+};
+
+function translatePage() {
+  document.documentElement.lang = LANGUAGE;
+  for (const element of document.querySelectorAll("[data-text]")) element.textContent = T[element.dataset.text];
+  elements.password.placeholder = T.password;
+  elements.password.setAttribute("aria-label", T.password);
+  elements.keyboard.setAttribute("aria-label", T.keyboard);
+}
+
+function kioskTarget() {
+  if (!KIOSK_URL) return null;
+  try {
+    const url = new URL(new URLSearchParams(window.location.search).get("next") || "/", KIOSK_URL);
+    return url.origin === new URL(KIOSK_URL).origin ? url.href : `${KIOSK_URL}/`;
+  } catch (error) {
+    return `${KIOSK_URL}/`;
+  }
+}
+const KIOSK_TARGET = kioskTarget();
+
+async function callHelper(path, options) {
+  const response = await fetch(path, { cache: "no-store", ...options });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw Object.assign(new Error(body.message || response.statusText), { code: body.error || "failed" });
+  }
+  return body;
+}
+
+function openKiosk() {
+  if (!KIOSK_TARGET) return;
+  state.leaving = true;
+  window.location.replace(KIOSK_TARGET);
+}
+
+function setStatus(text, connectingText = text) {
+  elements.status.textContent = text;
+  elements["connecting-status"].textContent = connectingText;
+}
+
+function showWifi() {
+  if (state.wifiShown || state.leaving) return;
+  state.wifiShown = true;
+  elements.connecting.hidden = true;
+  elements.wifi.hidden = false;
+  loadNetworks();
+}
+
+async function kioskReachable() {
+  if (!KIOSK_TARGET) return false;
+  try {
+    const { reachable } = await callHelper("/kiosk/check");
+    return reachable === true;
+  } catch (error) {
+    return false;
+  }
+}
+
+const ICONS = {
+  lock: '<path d="M7 11V7a5 5 0 0 1 10 0v4"/><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>' +
+    '<path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>' +
+    '<path d="m2 2 20 20"/>',
+};
+
+function icon(name) {
+  const template = document.createElement("template");
+  template.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  return template.content.firstChild;
+}
+
+function signalBars(signal) {
+  const template = document.createElement("template");
+  template.innerHTML = '<svg class="bars" viewBox="0 0 28 24" aria-hidden="true">' +
+    '<rect x="0" y="17" width="5" height="7" rx="1.5"/><rect x="7.5" y="12" width="5" height="12" rx="1.5"/>' +
+    '<rect x="15" y="6" width="5" height="18" rx="1.5"/><rect x="22.5" y="0" width="5" height="24" rx="1.5"/></svg>';
+  const bars = template.content.firstChild;
+  bars.dataset.level = String(Math.min(4, 1 + Math.floor(signal / 25)));
+  return bars;
+}
+
+function showMessage(text, kind) {
+  for (const element of [elements.message, elements["password-message"]]) {
+    element.textContent = "";
+    element.hidden = true;
+  }
+  const target = elements["password-view"].hidden ? elements.message : elements["password-message"];
+  target.textContent = text || "";
+  target.className = `message ${kind || "error"}`;
+  target.hidden = !text;
+}
+
+function renderStatus(status) {
+  // Venues that block NetworkManager's connectivity check report "limited" while the kiosk still
+  // loads, so the button stays as an escape hatch whenever there is any connection at all.
+  elements["open-kiosk"].hidden = !KIOSK_TARGET || status.connectivity === "none";
+  const deviceAppeared = state.noDevice && Boolean(status.device);
+  state.noDevice = !status.device;
+  if (state.noDevice) {
+    elements["network-view"].hidden = true;
+    elements["password-view"].hidden = true;
+  } else if (deviceAppeared && state.wifiShown) {
+    elements["network-view"].hidden = false;
+    loadNetworks();
+  }
+  if (status.connectivity === "full") {
+    setStatus(KIOSK_TARGET ? T.online : T.noKioskUrl);
+    return;
+  }
+  if (state.noDevice) {
+    setStatus(T.errors.no_device);
+    return;
+  }
+  if (status.connectivity === "portal") {
+    setStatus(T.portalStatus(T.portal), T.portalConnecting(status.ssid, T.portal));
+    return;
+  }
+  if (status.ssid) {
+    setStatus(T.waiting, T.waitingConnecting(status.ssid));
+    return;
+  }
+  if (status.knownSsid) {
+    setStatus(T.joiningKnown(status.knownSsid), T.knownNetwork(status.knownSsid));
+    return;
+  }
+  setStatus(T.offline);
+}
+
+async function pollStatus() {
+  try {
+    const status = await callHelper("/wifi/status");
+    renderStatus(status);
+    if (KIOSK_TARGET && ["full", "unknown"].includes(status.connectivity)) {
+      if (await kioskReachable()) {
+        openKiosk();
+        return;
+      }
+      if (status.connectivity === "full") setStatus(T.kioskDown);
+    }
+    if (status.knownInRange === false) showWifi();
+  } catch (error) {
+    setStatus(T.statusFailed);
+  } finally {
+    if (!state.leaving) window.setTimeout(pollStatus, STATUS_POLL_MS);
+  }
+}
+
+function signalLabel(signal) {
+  if (signal >= 70) return T.signalGood;
+  if (signal >= 40) return T.signalFair;
+  return T.signalWeak;
+}
+
+async function loadNetworks() {
+  if (state.noDevice) return;
+  elements.refresh.disabled = true;
+  elements["network-note"].hidden = false;
+  elements["network-note"].textContent = T.searching;
+  elements.networks.replaceChildren();
+  try {
+    const { networks } = await callHelper("/wifi/networks");
+    elements["network-note"].hidden = networks.length > 0;
+    elements["network-note"].textContent = T.noNetworks;
+    for (const network of networks) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-current", String(network.inUse));
+      button.setAttribute("aria-label", [network.ssid, network.inUse ? T.connected : null, signalLabel(network.signal),
+        network.secure ? T.secured : T.open].filter(Boolean).join(", "));
+      const name = document.createElement("span");
+      name.className = "name";
+      const ssid = document.createElement("span");
+      ssid.className = "ssid";
+      ssid.textContent = network.ssid;
+      name.append(signalBars(network.signal), ssid);
+      const meta = document.createElement("span");
+      meta.className = "meta";
+      if (network.inUse) {
+        const connected = document.createElement("span");
+        connected.className = "connected";
+        connected.append(icon("check"), T.connected);
+        meta.append(connected);
+      }
+      if (network.secure) meta.append(icon("lock"));
+      button.append(name, meta);
+      button.addEventListener("click", () => selectNetwork(network));
+      const item = document.createElement("li");
+      item.append(button);
+      elements.networks.append(item);
+    }
+  } catch (error) {
+    elements["network-note"].textContent = T.errors[error.code] || T.searchFailed;
+  } finally {
+    elements.refresh.disabled = false;
+  }
+}
+
+function selectNetwork(network) {
+  showMessage(null);
+  state.selected = network;
+  if (!network.secure) {
+    connect();
+    return;
+  }
+  elements.password.value = "";
+  setPasswordVisible(false);
+  state.page = "letters";
+  state.shift = "off";
+  elements["password-title"].textContent = T.passwordFor(network.ssid);
+  elements["network-view"].hidden = true;
+  elements["password-view"].hidden = false;
+  renderKeyboard();
+}
+
+function closePassword() {
+  state.selected = null;
+  elements.password.value = "";
+  elements["password-message"].hidden = true;
+  elements["password-view"].hidden = true;
+  elements["network-view"].hidden = state.noDevice;
+}
+
+function setConnecting(connecting) {
+  state.connecting = connecting;
+  for (const button of document.querySelectorAll("button")) button.disabled = connecting;
+}
+
+async function connect() {
+  const network = state.selected;
+  if (!network || state.connecting) return;
+  let rescan = false;
+  setConnecting(true);
+  showMessage(T.joining(network.ssid), "info");
+  try {
+    await callHelper("/wifi/connect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ssid: network.ssid, password: network.secure ? elements.password.value : null }),
+    });
+    closePassword();
+    showMessage(T.joined(network.ssid), "info");
+  } catch (error) {
+    if (error.code === "wrong_password") elements.password.value = "";
+    if (!network.secure || error.code === "not_found") {
+      closePassword();
+      rescan = true;
+    }
+    showMessage(T.errors[error.code] || T.errors.failed);
+  } finally {
+    setConnecting(false);
+  }
+  if (rescan) loadNetworks();
+}
+
+function typeKey(character) {
+  elements.password.value += state.shift === "off" ? character : character.toUpperCase();
+  if (state.shift === "once") {
+    state.shift = "off";
+    renderKeyboard();
+  }
+}
+
+function pressShift() {
+  const now = Date.now();
+  const doubleTap = now - state.lastShiftTap < DOUBLE_TAP_MS;
+  state.lastShiftTap = now;
+  if (state.shift === "off") state.shift = "once";
+  else if (state.shift === "once" && doubleTap) state.shift = "lock";
+  else state.shift = "off";
+  renderKeyboard();
+}
+
+function showPage(page) {
+  state.page = page;
+  renderKeyboard();
+}
+
+function keyButton(label, onPress, { grow = 1, fn = false, pressed, ariaLabel } = {}) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.style.flexGrow = String(grow);
+  if (fn) button.className = "fn";
+  if (pressed !== undefined) button.setAttribute("aria-pressed", String(pressed));
+  if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
+  button.disabled = state.connecting;
+  button.addEventListener("click", onPress);
+  return button;
+}
+
+function spacer(grow) {
+  const element = document.createElement("span");
+  element.style.flexGrow = String(grow);
+  return element;
+}
+
+function keyboardRow(...keys) {
+  const row = document.createElement("div");
+  row.className = "row";
+  row.append(...keys);
+  return row;
+}
+
+function renderKeyboard() {
+  const upper = state.shift !== "off";
+  const [top, middle, bottom] = KEYBOARD_PAGES[state.page];
+  const characterKeys = (characters, grow) => [...characters].map((character) =>
+    keyButton(upper && state.page === "letters" ? character.toUpperCase() : character, () => typeKey(character), { grow }));
+  const indent = (KEYS_PER_ROW - middle.length) / 2;
+  const leftOfBottom = {
+    letters: keyButton(state.shift === "lock" ? "⇪" : "⇧", pressShift,
+      { grow: 1.5, fn: true, pressed: state.shift !== "off", ariaLabel: T.shift }),
+    numbers: keyButton("#+=", () => showPage("symbols"), { grow: 1.5, fn: true }),
+    symbols: keyButton("123", () => showPage("numbers"), { grow: 1.5, fn: true }),
+  }[state.page];
+  elements.keyboard.replaceChildren(
+    keyboardRow(...characterKeys(top)),
+    keyboardRow(...(indent ? [spacer(indent), ...characterKeys(middle), spacer(indent)] : characterKeys(middle))),
+    keyboardRow(
+      leftOfBottom,
+      ...characterKeys(bottom, (KEYS_PER_ROW - 3) / bottom.length),
+      keyButton("⌫", () => { elements.password.value = elements.password.value.slice(0, -1); },
+        { grow: 1.5, fn: true, ariaLabel: T.backspace }),
+    ),
+    keyboardRow(
+      keyButton(state.page === "letters" ? "123" : "ABC", () => showPage(state.page === "letters" ? "numbers" : "letters"),
+        { grow: 2.5, fn: true }),
+      keyButton(T.space, () => typeKey(" "), { grow: 7.5 }),
+    ),
+  );
+}
+
+function setPasswordVisible(visible) {
+  elements.password.type = visible ? "text" : "password";
+  elements["toggle-password"].setAttribute("aria-pressed", String(visible));
+  elements["toggle-password"].replaceChildren(icon(visible ? "eyeOff" : "eye"), visible ? T.hide : T.show);
+}
+
+elements["open-kiosk"].addEventListener("click", async () => {
+  elements["open-kiosk"].disabled = true;
+  if (await kioskReachable()) {
+    openKiosk();
+    return;
+  }
+  elements["open-kiosk"].disabled = state.connecting;
+  showMessage(T.kioskNotYet);
+});
+elements["choose-wifi"].addEventListener("click", showWifi);
+elements.refresh.addEventListener("click", () => { showMessage(null); loadNetworks(); });
+elements.cancel.addEventListener("click", closePassword);
+elements.connect.addEventListener("click", connect);
+elements["toggle-password"].addEventListener("click", () => setPasswordVisible(elements.password.type === "password"));
+elements.password.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") connect();
+});
+
+translatePage();
+setStatus(T.checking);
+pollStatus();
+window.setTimeout(showWifi, KIOSK_TARGET ? SHOW_WIFI_AFTER_MS : 0);
+</script>
+</body>
+</html>
