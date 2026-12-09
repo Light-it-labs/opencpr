@@ -18,6 +18,7 @@ import {
   useLocationId,
 } from "@/stores";
 import { getAuthorizedPort, isSerialSupported, requestSerialPort } from "@/utils";
+import { WifiSection } from "./-components";
 
 export const setupFormSchema = z.object({
   mode: z.enum([CHALLENGE_MODES.ARDUINO, CHALLENGE_MODES.MANUAL]),
@@ -82,124 +83,128 @@ const RouteComponent = () => {
   };
 
   return (
-    <form
-      className="flex w-full flex-col justify-center space-y-6"
-      onSubmit={handleSubmit(onSubmit)}
-    >
-      <div className="flex flex-col gap-4">
-        <Label aria-required>{t("setup.language.label")}</Label>
+    <div className="flex w-full flex-col gap-10">
+      <WifiSection />
 
-        <Controller
-          control={control}
-          name="language"
-          render={({ field }) => {
-            return (
-              <RadioGroup.Root
-                onValueChange={(language) => {
-                  field.onChange(language);
-                  void i18n.changeLanguage(language);
-                }}
-                value={field.value}
-              >
-                {Object.values(LANGUAGES).map((language) => {
-                  return (
-                    <div className="flex items-center space-x-2" key={language}>
-                      <RadioGroup.Item id={`language-${language}`} value={language} />
-                      <Label className="font-normal" htmlFor={`language-${language}`}>
-                        {t(`setup.language.${language}`)}
-                      </Label>
-                    </div>
-                  );
-                })}
-              </RadioGroup.Root>
-            );
-          }}
-        />
+      <form
+        className="flex w-full flex-col justify-center space-y-6"
+        onSubmit={handleSubmit(onSubmit)}
+      >
+        <div className="flex flex-col gap-4">
+          <Label aria-required>{t("setup.language.label")}</Label>
 
-        <Label aria-required>{t("setup.location.label")}</Label>
-
-        <Controller
-          control={control}
-          name="locationId"
-          render={({ field }) => {
-            const isKnownLocation = locations?.some((location) => {
-              return location.id === field.value;
-            });
-
-            return (
-              <Select.Root
-                onValueChange={field.onChange}
-                value={isKnownLocation ? field.value : ""}
-              >
-                <Select.Trigger className="w-full">
-                  <Select.Value
-                    placeholder={
-                      isLoadingLocations
-                        ? t("setup.location.loading")
-                        : t("setup.location.placeholder")
-                    }
-                  />
-                </Select.Trigger>
-
-                <Select.Content>
-                  {locations?.map((location) => {
+          <Controller
+            control={control}
+            name="language"
+            render={({ field }) => {
+              return (
+                <RadioGroup.Root
+                  onValueChange={(language) => {
+                    field.onChange(language);
+                    void i18n.changeLanguage(language);
+                  }}
+                  value={field.value}
+                >
+                  {Object.values(LANGUAGES).map((language) => {
                     return (
-                      <Select.Item key={location.id} value={location.id}>
-                        {location.name} — {location.city}
-                      </Select.Item>
+                      <div className="flex items-center space-x-2" key={language}>
+                        <RadioGroup.Item id={`language-${language}`} value={language} />
+                        <Label className="font-normal" htmlFor={`language-${language}`}>
+                          {t(`setup.language.${language}`)}
+                        </Label>
+                      </div>
                     );
                   })}
-                </Select.Content>
-              </Select.Root>
-            );
-          }}
-        />
+                </RadioGroup.Root>
+              );
+            }}
+          />
 
-        {errors.locationId ? (
-          <p className="text-sm text-destructive">{t("setup.location.required")}</p>
-        ) : null}
+          <Label aria-required>{t("setup.location.label")}</Label>
 
-        <Label aria-required>{t("setup.mode.label")}</Label>
+          <Controller
+            control={control}
+            name="locationId"
+            render={({ field }) => {
+              const isKnownLocation = locations?.some((location) => {
+                return location.id === field.value;
+              });
 
-        <Controller
-          control={control}
-          name="mode"
-          render={({ field }) => {
-            return (
-              <RadioGroup.Root onValueChange={field.onChange} value={field.value}>
-                <div className="flex items-center space-x-2">
-                  <RadioGroup.Item id={CHALLENGE_MODES.ARDUINO} value={CHALLENGE_MODES.ARDUINO} />
-                  <Label className="font-normal" htmlFor={CHALLENGE_MODES.ARDUINO}>
-                    {t("setup.mode.arduino")}
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroup.Item id={CHALLENGE_MODES.MANUAL} value={CHALLENGE_MODES.MANUAL} />
-                  <Label className="font-normal" htmlFor="manual">
-                    {t("setup.mode.manual")}
-                  </Label>
-                </div>
-              </RadioGroup.Root>
-            );
-          }}
-        />
+              return (
+                <Select.Root
+                  onValueChange={field.onChange}
+                  value={isKnownLocation ? field.value : ""}
+                >
+                  <Select.Trigger className="w-full">
+                    <Select.Value
+                      placeholder={
+                        isLoadingLocations
+                          ? t("setup.location.loading")
+                          : t("setup.location.placeholder")
+                      }
+                    />
+                  </Select.Trigger>
 
-        {errors.mode ? (
-          <p className="text-sm text-destructive">{t("setup.mode.required")}</p>
-        ) : null}
+                  <Select.Content>
+                    {locations?.map((location) => {
+                      return (
+                        <Select.Item key={location.id} value={location.id}>
+                          {location.name} — {location.city}
+                        </Select.Item>
+                      );
+                    })}
+                  </Select.Content>
+                </Select.Root>
+              );
+            }}
+          />
 
-        {selectedMode === "arduino" ? (
-          <p className="text-sm text-muted-foreground">{t("setup.mode.arduinoDescription")}</p>
-        ) : null}
-        {selectedMode === "manual" ? (
-          <p className="text-sm text-muted-foreground">{t("setup.mode.manualDescription")}</p>
-        ) : null}
-      </div>
+          {errors.locationId ? (
+            <p className="text-sm text-destructive">{t("setup.location.required")}</p>
+          ) : null}
 
-      <Button className="self-end" isLoading={isSubmitting} type="submit">
-        {t("setup.continue")}
-      </Button>
-    </form>
+          <Label aria-required>{t("setup.mode.label")}</Label>
+
+          <Controller
+            control={control}
+            name="mode"
+            render={({ field }) => {
+              return (
+                <RadioGroup.Root onValueChange={field.onChange} value={field.value}>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroup.Item id={CHALLENGE_MODES.ARDUINO} value={CHALLENGE_MODES.ARDUINO} />
+                    <Label className="font-normal" htmlFor={CHALLENGE_MODES.ARDUINO}>
+                      {t("setup.mode.arduino")}
+                    </Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroup.Item id={CHALLENGE_MODES.MANUAL} value={CHALLENGE_MODES.MANUAL} />
+                    <Label className="font-normal" htmlFor="manual">
+                      {t("setup.mode.manual")}
+                    </Label>
+                  </div>
+                </RadioGroup.Root>
+              );
+            }}
+          />
+
+          {errors.mode ? (
+            <p className="text-sm text-destructive">{t("setup.mode.required")}</p>
+          ) : null}
+
+          {selectedMode === "arduino" ? (
+            <p className="text-sm text-muted-foreground">{t("setup.mode.arduinoDescription")}</p>
+          ) : null}
+          {selectedMode === "manual" ? (
+            <p className="text-sm text-muted-foreground">{t("setup.mode.manualDescription")}</p>
+          ) : null}
+        </div>
+
+        <Button className="self-end" isLoading={isSubmitting} type="submit">
+          {t("setup.continue")}
+        </Button>
+      </form>
+    </div>
   );
 };
 

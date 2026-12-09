@@ -9,6 +9,7 @@
     "**/*.svg"
   ],
   "words": [
+    "asdfghjkl",
     "autodocs",
     "esbuild",
     "Español",
@@ -24,6 +25,7 @@
     "pipefail",
     "publicforms",
     "qrcode",
+    "qwertyuiop",
     "recalibrate",
     "recalibrated",
     "recalibrating",
@@ -35,6 +37,7 @@
     "unstub",
     "VITE",
     "wordmark",
-    "xattr"
+    "xattr",
+    "zxcvbnm"
   ]
 }

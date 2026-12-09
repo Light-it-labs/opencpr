@@ -34,10 +34,13 @@ const AVAILABLE_ICONIFY_ICONS = {
   Menu: "menu",
   MoreHorizontal: "more-horizontal",
   Plus: "plus",
+  RefreshCw: "refresh-cw",
   Search: "search",
   Slash: "slash",
   Target: "target",
   User: "user",
+  Wifi: "wifi",
+  WifiOff: "wifi-off",
   X: "x",
 };
 

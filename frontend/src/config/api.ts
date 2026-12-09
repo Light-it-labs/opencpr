@@ -29,4 +29,11 @@ privateApi.interceptors.response.use(
 
 const publicApi = axios.create(baseApiConfiguration);
 
-export { privateApi, publicApi };
+/** The booth's local Wi-Fi helper, not the backend. Absent off the booth. */
+const wifiHelperApi = axios.create({
+  baseURL: "http://127.0.0.1:8790",
+  headers: { "Content-Type": "application/json" },
+  timeout: 5_000,
+});
+
+export { privateApi, publicApi, wifiHelperApi };

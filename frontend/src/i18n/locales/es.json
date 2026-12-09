@@ -198,6 +198,50 @@
     "messages": {
       "portRequestError": "Se canceló la elección del puerto serial. El modo Arduino requiere un dispositivo conectado.",
       "unsupportedBrowser": "Este kiosco necesita Chrome o Edge sobre HTTPS para acceder al sensor."
+    },
+    "wifi": {
+      "label": "Wi-Fi",
+      "checking": "Revisando el Wi-Fi…",
+      "unavailable": "La configuración de Wi-Fi no está disponible en este dispositivo.",
+      "refresh": "Actualizar",
+      "networksTitle": "Redes Wi-Fi",
+      "choose": "Elegir red Wi-Fi",
+      "change": "Cambiar red",
+      "close": "Cerrar",
+      "inUse": "Conectada",
+      "signal": "Señal {signal}%",
+      "scanning": "Buscando redes…",
+      "scanError": "No se pudieron listar las redes. Tocá Actualizar para reintentar.",
+      "empty": "No se encontraron redes. Tocá Actualizar para buscar de nuevo.",
+      "password": "Contraseña de la red",
+      "passwordTitle": "Contraseña de «{ssid}»",
+      "showPassword": "Mostrar",
+      "hidePassword": "Ocultar",
+      "keyboard": {
+        "label": "Teclado en pantalla",
+        "shift": "Mayúsculas",
+        "backspace": "Borrar",
+        "space": "espacio",
+        "numbers": "123",
+        "symbols": "#+=",
+        "letters": "ABC"
+      },
+      "connect": "Conectar",
+      "cancel": "Cancelar",
+      "connecting": "Conectando…",
+      "connected": "Conectado a {ssid}",
+      "status": {
+        "disconnected": "Sin conexión a ninguna red Wi-Fi",
+        "portal": "La red pide iniciar sesión en una página antes de dar internet",
+        "noInternet": "Sin internet en esta red",
+        "unknown": "Sin confirmar acceso a internet"
+      },
+      "errors": {
+        "wrong_password": "Contraseña incorrecta. Revisala e intentá de nuevo.",
+        "not_found": "Esa red está fuera de alcance. Tocá Actualizar e intentá de nuevo.",
+        "no_device": "Este dispositivo no tiene adaptador Wi-Fi.",
+        "failed": "No se pudo conectar. Intentá de nuevo."
+      }
     }
   },
   "register": {
