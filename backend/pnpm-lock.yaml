@@ -62,10 +62,10 @@ importers:
         version: 18.0.10
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3)
+        version: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3)
       drizzle-zod:
         specifier: ^0.8.3
-        version: 0.8.3(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3))(zod@4.6.7)
+        version: 0.8.3(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3))(zod@4.6.7)
       express:
         specifier: ^5.3.0
         version: 5.3.0
@@ -82,8 +82,8 @@ importers:
         specifier: ^9.0.3
         version: 9.0.3
       mysql2:
-        specifier: ^3.24.6
-        version: 3.24.6(@types/node@24.19.2)
+        specifier: ^3.25.0
+        version: 3.25.0(@types/node@24.19.2)
       nodemailer:
         specifier: 10.6.0
         version: 10.6.0
@@ -135,7 +135,7 @@ importers:
         version: 0.31.11
       drizzle-seed:
         specifier: ^0.3.1
-        version: 0.3.1(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3))
+        version: 0.3.1(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3))
       eslint:
         specifier: ^10.15.0
         version: 10.15.0(jiti@2.6.1)
@@ -1278,6 +1278,7 @@ packages:
   '@sentry/cli@3.8.2':
     resolution: {integrity: sha512-JbB/UTBPRQREkI6CaxD8Cs0ppNc3YT8CROgRV7WeaqPn7mZOAgTYqtcxiW/OF7OquOIHUd0u6gu2vL+g5ITdHQ==}
     engines: {node: '>= 18'}
+    deprecated: Use the sentry package instead.
     hasBin: true
 
   '@sentry/conventions@0.32.0':
@@ -1397,6 +1398,9 @@ packages:
 
   '@types/node@24.19.2':
     resolution: {integrity: sha512-93d49wCWJkCyN87MxLpNN6KXPCwFw7bVUg79mGUV1OS40JGWwVCr8n61DXCSqz7CV6/VfPkb7xec7uP2M+QHWQ==}
+
+  '@types/node@24.19.5':
+    resolution: {integrity: sha512-ec/rFZqAUZi/EC7ULlCz+5PA1LhVyJRuKosNWxIwxqmTBl2s3HrNfHePxJboPKzzjPl4POoSp1b0bSyrjz2sRQ==}
 
   '@types/pg@8.15.5':
     resolution: {integrity: sha512-LF7lF6zWEKxuT3/OR8wAZGzkg4ENGXFNyiV/JeOt9z5B+0ZVwbql9McqX5c/WStFq1GaGso7H1AzP/qSzmlCKQ==}
@@ -2467,15 +2471,11 @@ packages:
     resolution: {integrity: sha512-BzQguy9W9NJgoVn2mRWzbFrFWWztGCcng2QI9+41frfk+Athwgx3qhqhvStz7ExeUUu7Kzw427sNzHpEZNINog==}
     engines: {node: '>=16.0.0'}
 
-  mysql2@3.24.6:
-    resolution: {integrity: sha512-enu73KhbAua2L3dIxjc6qg6ZJ7H3pt1BImZASWNWY5xSsmJ1ZuUPULTDGXgmJbI61vb+nJAG19IZclIq19UidQ==}
+  mysql2@3.25.0:
+    resolution: {integrity: sha512-uImBgrg4QjhwsTPT345hT0hBV55/QVX14AaO9J2H9qpVck6OCJ6w/j4tARZLdR0O0K91qtoE1C8YfTqg/I3j+A==}
     engines: {node: '>= 8.0'}
     peerDependencies:
       '@types/node': '>= 8'
-
-  named-placeholders@1.1.6:
-    resolution: {integrity: sha512-Tz09sEL2EEuv5fFowm419c1+a/jSMiBjI9gHxVLrVdbUkkNUUfjsVYs9pVZu5oCon/kmRh9TfLEObFtkVxmY0w==}
-    engines: {node: '>=8.0.0'}
 
   natural-compare-lite@1.4.1:
     resolution: {integrity: sha512-8Mz06azhPqiDlxhUaUTjBhNAbib/1MoPr89kgmuV6Ir8ICT2/Q/XSYg6VfL3fq2x8MpSQX8sqyI/NeZ5GsGyXA==}
@@ -2825,8 +2825,8 @@ packages:
     resolution: {integrity: sha512-UcjcJOWknrNkF6PLX83qcHM6KHgVKNkV62Y8a5uYDVv9ydGQVwAHMKqHdJje1VTWpljG0WYpCDhrCdAOYH4TWg==}
     engines: {node: '>= 10.x'}
 
-  sql-escaper@1.5.2:
-    resolution: {integrity: sha512-6CKD38c31SENivxOADeMNLdukOnUxUcflKtzVWzace7Riv1v7cAEym5Cx9Q7gYZ3ezIJI7ZpqecQq8cqNeSSFg==}
+  sql-escaper@1.10.5:
+    resolution: {integrity: sha512-DotNgN3M23/3vqZnryYwphKRx5gzKLgc/9jVQ73ZaD3JkgTvqLJh2dc+pXH//EbLbvORU9ibedWFbKUN389EFg==}
     engines: {bun: '>=1.0.0', deno: '>=2.0.0', node: '>=12.0.0'}
 
   stack-trace@0.0.10:
@@ -4001,9 +4001,14 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
+  '@types/node@24.19.5':
+    dependencies:
+      undici-types: 7.24.6
+    optional: true
+
   '@types/pg@8.15.5':
     dependencies:
-      '@types/node': 24.19.2
+      '@types/node': 24.19.5
       pg-protocol: 1.16.1
       pg-types: 2.2.0
     optional: true
@@ -4496,23 +4501,23 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3):
+  drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3):
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
       '@types/pg': 8.15.5
       gel: 2.1.1
-      mysql2: 3.24.6(@types/node@24.19.2)
+      mysql2: 3.25.0(@types/node@24.19.2)
       pg: 8.16.3
 
-  drizzle-seed@0.3.1(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3)):
+  drizzle-seed@0.3.1(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3)):
     dependencies:
       pure-rand: 6.1.0
     optionalDependencies:
-      drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3)
+      drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3)
 
-  drizzle-zod@0.8.3(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3))(zod@4.6.7):
+  drizzle-zod@0.8.3(drizzle-orm@0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3))(zod@4.6.7):
     dependencies:
-      drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.24.6(@types/node@24.19.2))(pg@8.16.3)
+      drizzle-orm: 0.45.4(@opentelemetry/api@1.10.0)(@types/pg@8.15.5)(gel@2.1.1)(mysql2@3.25.0(@types/node@24.19.2))(pg@8.16.3)
       zod: 4.6.7
 
   dunder-proto@1.0.1:
@@ -5122,7 +5127,7 @@ snapshots:
 
   mylas@2.1.14: {}
 
-  mysql2@3.24.6(@types/node@24.19.2):
+  mysql2@3.25.0(@types/node@24.19.2):
     dependencies:
       '@types/node': 24.19.2
       aws-ssl-profiles: 1.1.2
@@ -5130,12 +5135,7 @@ snapshots:
       iconv-lite: 0.7.3
       long: 5.3.2
       lru.min: 1.1.5
-      named-placeholders: 1.1.6
-      sql-escaper: 1.5.2
-
-  named-placeholders@1.1.6:
-    dependencies:
-      lru.min: 1.1.5
+      sql-escaper: 1.10.5
 
   natural-compare-lite@1.4.1: {}
 
@@ -5499,7 +5499,7 @@ snapshots:
   split2@4.2.0:
     optional: true
 
-  sql-escaper@1.5.2: {}
+  sql-escaper@1.10.5: {}
 
   stack-trace@0.0.10: {}
 
