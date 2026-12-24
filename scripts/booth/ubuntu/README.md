@@ -13,7 +13,7 @@ The recommended booth: a small Linux mini PC running Ubuntu 24.04 LTS Desktop, a
 | `gnome-kiosk-script` | What the GNOME Kiosk session runs, installed to `~/.local/bin/gnome-kiosk-script`: starts `opencpr-kiosk.service` |
 | `switch-session.sh` | Switches auto-login between the GNOME Kiosk session (`kiosk`) and Ubuntu's normal desktop (`desktop`) for maintenance |
 | `wifi_helper.py` | Local Wi-Fi helper the kiosk's `/setup` screen calls to list and join networks; also serves the local start page |
-| `offline-wifi.html` | The local start page Chrome opens first ("Connecting…", then the Wi-Fi list when needed), served by the helper |
+| `offline-wifi.html` | The local start page Chrome opens first (connection state and the Wi-Fi list), served by the helper |
 | `opencpr-wifi-helper.service` | systemd user unit template for the Wi-Fi helper, installed to `~/.config/systemd/user/` |
 | `50-opencpr-wifi.rules` | polkit rule template letting the kiosk user scan and join Wi-Fi, installed to `/etc/polkit-1/rules.d/` |
 | `99-opencpr-arduino.rules` | udev rule for the Arduino, installed to `/etc/udev/rules.d/` |
@@ -59,6 +59,7 @@ sudo apt install openssh-server
 - **udev.** `/etc/udev/rules.d/99-opencpr-arduino.rules` makes Arduino ports writable by the `dialout` group and keeps ModemManager from probing them. The `kiosk` user is in `dialout`, `audio` and `video`.
 - **Wi-Fi helper.** See [Joining a venue's Wi-Fi](#joining-a-venues-wi-fi).
 - **Screen.** The kiosk session runs no screensaver, lock screen or power management. The installer still turns off blanking, locking and suspend in GNOME's settings, for the maintenance desktop, and skips the welcome tour.
+- **Popups and upgrades.** Update and crash-report popups are kept out of the kiosk session (copies of their autostart entries in `~/.config/autostart` exclude it) and still show in the maintenance desktop. Ubuntu release upgrades are never offered (`/etc/update-manager/release-upgrades`).
 
 ## Joining a venue's Wi-Fi
 
@@ -76,12 +77,13 @@ Staff join a venue's network by touch from the kiosk's `/setup` screen. A browse
 
 `/setup` lives on `KIOSK_URL`, so a booth with no saved network could never reach it. `start-kiosk.sh` therefore always opens Chrome on `http://127.0.0.1:8790/` first: a page the helper serves itself, with no internet needed. It follows the browser's language: Spanish when Chrome runs in Spanish, English otherwise.
 
-- It starts as a full-screen **Connecting…** with the connection state underneath. As soon as NetworkManager reports full connectivity (or cannot tell) and `KIOSK_URL` answers, it opens `KIOSK_URL` plus the `next` path `start-kiosk.sh` passed it (`/` by default, `/maintenance` while the firmware updater runs).
-- It switches to the Wi-Fi list at once when none of the booth's saved Wi-Fi networks is in range (`knownInRange` in `/wifi/status` is `false`), and otherwise after 15 seconds without connection. **Choose a Wi-Fi network** opens the list at any time.
-- The list shows the connection state and the nearby networks. Tap a network; an open one connects at once, a secured one asks for its password on the page's own keyboard (Chrome in kiosk mode has no system keyboard). **⇧** capitalizes the next letter, a double tap keeps capitals on, **123** and **#+=** switch to numbers and symbols, **Show** shows what was typed. **Refresh** scans again.
-- A wrong password, a network out of range and a booth with no Wi-Fi adapter each say so on screen.
-- Once the booth is online and `KIOSK_URL` answers, the page opens the kiosk by itself. With internet but no answer from `KIOSK_URL` (site down, blocked), it stays on the page, says so, and keeps checking. If the venue's network wants a login page (connectivity `portal`), the page says so: the booth cannot fill one in, so ask the venue for a network without one.
-- **Go to the training** opens the kiosk by hand once `KIOSK_URL` answers, for when NetworkManager's connectivity check is wrong. It is hidden while the booth has no connection at all.
+- It shows the connection state and the nearby networks from the start, with the current step in a large modal on top: checking the connection, starting the adapter, looking for networks, **Connecting to “…”…** (a saved or a picked network), waiting for the internet or opening the training. **Choose another network** closes the modal and leaves the list.
+- While the list is empty, the page says **Starting the Wi-Fi adapter…** when there is no Wi-Fi device yet and **Searching for networks…** when the device has no scan results, and it scans again every five seconds. After a minute without networks (`WIFI_STUCK_MS`: a missing adapter, or a stuck driver) it says the adapter does not respond and asks for a power cycle.
+- Tap a network; an open one connects at once, a secured one asks for its password on the page's own keyboard (Chrome in kiosk mode has no system keyboard). The password is visible while it is typed; **Hide** masks it. **⇧** capitalizes the next letter, a double tap keeps capitals on, **123** and **#+=** switch to numbers and symbols. **Refresh** scans again.
+- A wrong password and a network out of range each say so on screen. A network picked while another picked one is still connecting waits for that attempt to end.
+- Once the booth is online and `KIOSK_URL` answers three checks in a row, the page opens `KIOSK_URL` plus the `next` path `start-kiosk.sh` passed it (`/` by default, `/maintenance` while the firmware updater runs). Opening sooner can show Chrome's error page for a moment while a VPN is still connecting. With internet but no answer from `KIOSK_URL` (site down, blocked), it stays on the page, says so, and keeps checking. It never opens the kiosk while a password is being typed.
+- If the venue's network wants a login page (connectivity `portal`), the page says so: the booth cannot fill one in, so ask the venue for a network without one.
+- **Go to the training**, a small link under the list, opens the kiosk by hand once `KIOSK_URL` answers, for when NetworkManager's connectivity check is wrong. It is hidden while the booth has no connection at all.
 - The page is the helper's own origin, so its calls to the helper are same-origin and need no Chrome policy. If the helper is not answering either, Chrome opens `KIOSK_URL` as before.
 
 ## Day to day
@@ -124,7 +126,7 @@ It fast-forwards the clone to `origin/main` when the clone is clean and on `main
 - **Board not found by the updater.** `ls -l /dev/ttyACM*` shows nothing: try another cable or port. It shows a port but `arduino-cli board list` does not identify it: a clone board; set `ARDUINO_FQBN` and `SERIAL_PORT` in `booth.env`. **More than one Arduino is connected:** unplug all but the booth's board. ModemManager holding the port right after plugging in: wait ten seconds, or check `sudo udevadm info /dev/ttyACM0 | grep ID_MM`.
 - **No sound.** The kiosk session has no GNOME Settings, so pick the output with `wpctl` from ssh or Ctrl+Alt+F3 as `kiosk`: `wpctl status` lists the outputs under **Sinks** (HDMI or the 3.5 mm jack) with their ids, `wpctl set-default <id>` picks one and is remembered, and `wpctl set-mute @DEFAULT_AUDIO_SINK@ 0` and `wpctl set-volume @DEFAULT_AUDIO_SINK@ 100%` unmute it and set the volume. Autoplay is allowed by a Chrome flag, so no tap is needed.
 - **Screen blanks or locks.** The maintenance desktop may be the auto-login session: `busctl get-property org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User Session` must say `gnome-kiosk-script-wayland`; if not, run `switch-session.sh kiosk` and `sudo systemctl restart gdm3`. Re-run `install-booth.sh` for the maintenance desktop's settings. A monitor with its own power saving needs that turned off in its menu.
-- **Error page instead of "Connecting…".** The helper was not answering when the kiosk started: `systemctl --user status opencpr-wifi-helper`, then `systemctl --user restart opencpr-kiosk`.
+- **Error page instead of the local Wi-Fi page.** The helper was not answering when the kiosk started: `systemctl --user status opencpr-wifi-helper`, then `systemctl --user restart opencpr-kiosk`.
 - **`/setup` says Wi-Fi setup is not available on this device.** `systemctl --user status opencpr-wifi-helper` and its journal show why. Chrome blocking the call shows in `chrome://policy`: `LocalNetworkAccessAllowedForUrls` must list the exact `KIOSK_URL`. A `not authorized` error from `nmcli` in the journal means the polkit rule is missing or names another user: re-run `install-booth.sh`.
 - **Service not starting.** `journalctl --user -u opencpr-kiosk` shows why, and `journalctl --user -u org.gnome.Kiosk.Script` whether the kiosk script ran. `systemctl --user status opencpr-kiosk` says `inactive` right after a reboot until the kiosk session is up, and always in the maintenance desktop; if `loginctl show-user kiosk -p Linger` is not `yes`, run `sudo loginctl enable-linger kiosk`.
 - **Cursor visible.** `unclutter` only works on X11 sessions; on the default Wayland session GNOME hides the cursor on touch and shows it again when a mouse moves.

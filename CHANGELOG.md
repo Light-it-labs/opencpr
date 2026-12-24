@@ -9,6 +9,13 @@ All notable changes to OpenCPR are listed here. The format follows [Keep a Chang
 ### Added
 
 - Spanish translation of the kiosk and the phone registration form. Each kiosk picks its language on the setup screen and keeps it per browser; a visitor's phone follows the phone's language and falls back to English.
+- Rebound allowance: the board can store, per manikin, how far an older chest stays sunk after a full release (`A<mm>` over serial, 0 by default).
+
+### Fixed
+
+- The board no longer hangs when it restarts in the middle of a sensor read, and stays silent after power-on until the kiosk opens the port, so a power cut no longer leaves the Uno's USB chip stuck. Flash the board to get both.
+- The booth's offline Wi-Fi page lists the networks from the start and keeps scanning, shows each step in a large modal, says when the Wi-Fi adapter is stuck, shows the password while it is typed, and no longer flashes Chrome's error page when the kiosk opens.
+- Ubuntu booths no longer show update or crash popups over the kiosk or offer release upgrades. Run `install-booth.sh` again on an existing booth.
 
 ### Removed
 

@@ -22,16 +22,19 @@ Device to host:
 
 | `type` | Fields | When |
 | --- | --- | --- |
-| `ready` | `baselineMm`, `baselineOk`, `deviceId`, `scale` | After boot calibration, after an accepted recalibration, and after an accepted `S` command |
+| `ready` | `baselineMm`, `baselineOk`, `deviceId`, `scale`, `reboundAllowanceMm` | After boot calibration, after an accepted recalibration, and after an accepted `S` or `A` command |
 | `heartbeat` | `sensorOk`, `depthMm` (only when the read was valid) | Every 500 ms |
 | `compression` | `timestampMs`, `startDepthMm`, `endDepthMm` | Once per stroke: the recoil depth before it and the deepest point of it |
-| `error` | `code` (`sensor`, `calibration` or `scale`), `message` | `sensor`: ranging is broken and depths can't be trusted. `calibration`: a recalibration was refused; the previous baseline stays in force. `scale`: an `S` value was out of range; the stored scale is unchanged. The kiosk never sends `S` and ignores this code |
+| `error` | `code` (`sensor`, `calibration`, `scale` or `allowance`), `message` | `sensor`: ranging is broken and depths can't be trusted. `calibration`: a recalibration was refused; the previous baseline stays in force. `scale`: an `S` value was out of range; the stored scale is unchanged. `allowance`: the same for an `A` value. The kiosk never sends `S` or `A` and ignores these two codes |
 
 Host to device:
 
 - `R`: reset stroke tracking (between participants).
 - `C`: recalibrate the resting baseline. Refused when the chest is not at rest.
 - `S<scale>` then a newline, for example `S1.0`: store this manikin's [depth scale](#depth-scale) (0.5 to 2.0). Answered with a `ready` frame showing the new `scale`; an out-of-range value is refused with a `scale` error. The kiosk never sends it.
+- `A<mm>` then a newline, for example `A8`: store this manikin's [rebound allowance](#rebound-allowance) (0 to 15 mm). Answered like `S`, with the value in `reboundAllowanceMm`; an out-of-range value is refused with an `allowance` error. The kiosk never sends it.
+
+The board stays silent after it gets power until the host opens the serial port, which resets it: data sent while the computer is still starting can leave the Uno's USB chip stuck until it loses power. A board on a plain USB charger therefore sends nothing.
 
 ### Depth scale
 
@@ -48,6 +51,12 @@ How to measure it against a clicker is in [Calibrating for your manikin](../docs
 To set it, close the kiosk or park it on its maintenance screen so it does not hold the serial port, open the Arduino IDE serial monitor (or `arduino-cli monitor`) at 115200 baud with "Newline" line endings, and send `S` followed by the value, for example `S1.0`. The board answers with a `ready` frame carrying the new `scale` and uses it at once.
 
 The scale lives in EEPROM after the device ID (marker at address 18, float at address 20), so it survives power loss and sketch uploads. A board with nothing stored, or with a stored value outside 0.5 to 2.0, uses the 1.3 default. Every `ready` frame reports the scale in force.
+
+### Rebound allowance
+
+An older chest can sink a few millimeters while it is in use, so a full release still reads above the 5 mm the scoring allows for full recoil. The allowance is subtracted from `startDepthMm` only; compression depth is untouched. It hides that much real leaning too, so keep it at the default of 0 unless full releases are being marked as incomplete, and use the smallest value that fixes it.
+
+Set it like the scale, with `A` followed by the millimeters, for example `A8`; `A0` turns it off. It lives in EEPROM after the scale (marker at address 24, float at address 26) and survives power loss and sketch uploads.
 
 ### Device ID
 

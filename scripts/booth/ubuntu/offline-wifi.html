@@ -67,25 +67,7 @@
   button:disabled { opacity: 0.5; pointer-events: none; }
   .primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
   .primary:active { background: #a8352a; }
-
-  .connecting {
-    position: fixed;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 28px;
-    padding: 24px;
-    background: var(--page);
-    text-align: center;
-  }
-  .connecting .logo { font-size: 40px; margin-bottom: 24px; }
-  .connecting h1 { font-size: 48px; font-weight: 700; }
-  .connecting p { color: var(--ink-muted); font-size: 24px; max-width: 900px; line-height: 1.4; min-height: 1.4em; }
-  .spinner { width: 56px; height: 56px; border-radius: 50%; border: 5px solid var(--border); border-top-color: var(--primary); animation: spin 900ms linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+  .link { align-self: center; border: none; background: transparent; font-size: 18px; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 
   .page { height: 100%; display: flex; justify-content: center; padding: 32px; }
   .card {
@@ -106,11 +88,10 @@
   .status p { flex: 1; line-height: 1.35; }
   .message { border-radius: 16px; padding: 16px 20px; line-height: 1.4; }
   .message.error { background: var(--info); border: 1px solid var(--danger); color: var(--danger-ink); }
-  .message.info { background: var(--page); border: 1px solid var(--border); color: var(--ink); }
 
   .network-view { display: flex; flex-direction: column; gap: 16px; min-height: 0; flex: 1; }
   .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-  .toolbar h2 { font-size: 24px; font-weight: 500; }
+  .toolbar h2 { font-size: 24px; font-weight: 500; outline: none; }
   .networks { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; min-height: 0; }
   .networks button { width: 100%; min-height: 72px; justify-content: space-between; padding: 12px 28px; gap: 20px; }
   .networks button[aria-current="true"] { border: 2px solid var(--primary); }
@@ -153,6 +134,21 @@
   .keyboard .fn { background: var(--card-raised); font-size: 24px; }
   .keyboard button:active { background: var(--pressed); }
   .keyboard .fn[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+
+  .modal { width: min(1280px, calc(100% - 64px)); max-height: calc(100% - 64px); padding: 72px; border: none; border-radius: var(--radius-card); background: var(--card); color: var(--ink); text-align: center; }
+  .modal::backdrop { background: rgb(42 23 27 / 0.6); }
+  .modal .spinner, .modal .warning { width: 128px; height: 128px; margin: 0 auto 48px; }
+  .modal .spinner { border: 14px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+  .modal .warning { display: block; color: var(--danger); }
+  .modal h2 { font-size: 72px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+  .modal p { margin-top: 24px; font-size: 44px; line-height: 1.3; }
+  .modal button { margin-top: 56px; min-height: 96px; padding: 16px 56px; font-size: 36px; }
+  .modal button:focus-visible { outline: 2px solid var(--ink); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+  @media (prefers-reduced-motion: reduce) {
+    .modal .spinner { animation: pulse 3s ease-in-out infinite; }
+  }
 </style>
 </head>
 <body>
@@ -162,14 +158,7 @@
     <rect x="17.5" y="5" width="14" height="24" rx="7" fill="#F2A79E" transform="rotate(45 24.5 17)" style="mix-blend-mode: multiply"/>
   </symbol>
 </svg>
-<section id="connecting" class="connecting">
-  <span class="logo" role="img" aria-label="OpenCPR"><svg aria-hidden="true"><use href="#mark"/></svg><span>Open<b>CPR</b></span></span>
-  <div class="spinner" aria-hidden="true"></div>
-  <h1 data-text="connecting">Connecting…</h1>
-  <p id="connecting-status"></p>
-  <button type="button" id="choose-wifi" data-text="chooseWifi">Choose a Wi-Fi network</button>
-</section>
-<main id="wifi" class="page" hidden>
+<main class="page">
   <div class="card">
     <div class="intro">
       <span class="logo" role="img" aria-label="OpenCPR"><svg aria-hidden="true"><use href="#mark"/></svg><span>Open<b>CPR</b></span></span>
@@ -178,15 +167,14 @@
     </div>
 
     <section class="status">
-      <p id="status"></p>
-      <button type="button" id="open-kiosk" data-text="openKiosk" hidden>Go to the training</button>
+      <p id="status" role="status"></p>
     </section>
 
     <div id="message" class="message" role="alert" hidden></div>
 
     <section id="network-view" class="network-view">
       <div class="toolbar">
-        <h2 data-text="networks">Available networks</h2>
+        <h2 id="networks-title" tabindex="-1" data-text="networks">Available networks</h2>
         <button type="button" id="refresh">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
           <span data-text="refresh">Refresh</span>
@@ -195,6 +183,8 @@
       <p id="network-note" class="note"></p>
       <ul id="networks" class="networks"></ul>
     </section>
+
+    <button type="button" id="open-kiosk" class="link" data-text="openKiosk" hidden>Go to the training</button>
   </div>
 
   <section id="password-view" class="password-view" role="dialog" aria-modal="true" aria-labelledby="password-title" hidden>
@@ -212,19 +202,32 @@
     </div>
     <div id="keyboard" class="keyboard" role="group"></div>
   </section>
+
+  <dialog id="modal" class="modal" aria-labelledby="modal-title" aria-describedby="modal-detail">
+    <div id="modal-spinner" class="spinner" aria-hidden="true"></div>
+    <svg id="modal-warning" class="icon warning" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    <div role="status" aria-live="polite" aria-atomic="true">
+      <h2 id="modal-title"></h2>
+      <p id="modal-detail"></p>
+    </div>
+    <button type="button" id="choose-network" data-text="chooseNetwork">Choose another network</button>
+  </dialog>
 </main>
 <script>
 "use strict";
 
 const KIOSK_URL = __KIOSK_URL__;
 const STATUS_POLL_MS = 3000;
-const SHOW_WIFI_AFTER_MS = 15000;
+const NETWORKS_RETRY_MS = 5000;
+// A VPN such as Tailscale brings its interface up a few seconds after the Wi-Fi, and Chrome aborts a
+// page load when the network changes under it, so the kiosk has to answer several polls in a row first.
+const REACHABLE_POLLS_TO_OPEN = 3;
+const WIFI_STUCK_MS = 60000;
 const STRINGS = {
   en: {
     title: "Connect the booth to Wi-Fi",
     intro: "There is no internet connection. Choose the venue's network so the booth can open the training.",
-    connecting: "Connecting…",
-    chooseWifi: "Choose a Wi-Fi network",
+    chooseNetwork: "Choose another network",
     openKiosk: "Go to the training",
     networks: "Available networks",
     refresh: "Refresh",
@@ -239,29 +242,30 @@ const STRINGS = {
     hide: "Hide",
     checking: "Checking the connection…",
     searching: "Searching for networks…",
-    noNetworks: "No networks found. Tap “Refresh” to search again.",
-    searchFailed: "Could not search for networks. Tap “Refresh”.",
+    startingAdapter: "Starting the Wi-Fi adapter…",
+    stuckTitle: "The Wi-Fi adapter does not respond.",
+    stuckDetail: "Restart the booth: unplug it from the power and plug it back in.",
     connected: "Connected",
     signalGood: "good signal",
     signalFair: "fair signal",
     signalWeak: "weak signal",
     secured: "password protected",
     open: "open",
-    online: "Internet is up. Opening the training…",
-    kioskDown: "Internet is up, but the training does not respond. Retrying on its own.",
+    onlineTitle: "Internet is up.",
+    onlineDetail: "Opening the training…",
+    kioskDownTitle: "Internet is up, but the training does not respond.",
+    kioskDownDetail: "Retrying on its own.",
     noKioskUrl: "This booth has no kiosk address. Set KIOSK_URL in ~/.config/opencpr/booth.env, then restart the booth.",
     statusFailed: "Could not read the Wi-Fi status.",
     offline: "No internet connection.",
     portal: "the venue's network asks to sign in on a web page, which this booth cannot do. Ask the venue for a network without a sign-in page, or choose another network.",
     portalStatus: (portal) => `No internet: ${portal}`,
-    portalConnecting: (ssid, portal) => `Connected to ${ssid || "the network"}, but ${portal}`,
     waiting: "Still no internet on this network. Waiting…",
-    waitingConnecting: (ssid) => `Connected to ${ssid}, but still no internet. Waiting…`,
-    joiningKnown: (ssid) => `Connecting to “${ssid}”…`,
-    knownNetwork: (ssid) => `Wi-Fi network “${ssid}”`,
+    joinedTitle: (ssid) => `Connected to “${ssid}”.`,
+    joinedDetail: "Waiting for the internet…",
+    joiningTitle: (ssid) => `Connecting to “${ssid}”…`,
+    joiningDetail: "This can take up to a minute.",
     passwordFor: (ssid) => `Password for “${ssid}”`,
-    joining: (ssid) => `Connecting to “${ssid}”… this can take up to a minute.`,
-    joined: (ssid) => `Connected to “${ssid}”. Checking the internet…`,
     kioskNotYet: "The training does not respond yet. Check that the booth has internet.",
     errors: {
       wrong_password: "The password is not correct. Check it and try again.",
@@ -273,8 +277,7 @@ const STRINGS = {
   es: {
     title: "Conectar el equipo a Wi-Fi",
     intro: "No hay conexión a internet. Elegí la red del lugar para que el equipo pueda abrir el entrenamiento.",
-    connecting: "Conectando…",
-    chooseWifi: "Elegir red Wi-Fi",
+    chooseNetwork: "Elegir otra red",
     openKiosk: "Ir al entrenamiento",
     networks: "Redes disponibles",
     refresh: "Actualizar",
@@ -289,29 +292,30 @@ const STRINGS = {
     hide: "Ocultar",
     checking: "Revisando la conexión…",
     searching: "Buscando redes…",
-    noNetworks: "No se encontraron redes. Tocá «Actualizar» para buscar de nuevo.",
-    searchFailed: "No se pudo buscar redes. Tocá «Actualizar».",
+    startingAdapter: "Iniciando el adaptador Wi-Fi…",
+    stuckTitle: "El adaptador Wi-Fi no responde.",
+    stuckDetail: "Reiniciá el equipo: desenchufalo de la corriente y volvé a enchufarlo.",
     connected: "Conectada",
     signalGood: "señal buena",
     signalFair: "señal media",
     signalWeak: "señal débil",
     secured: "con contraseña",
     open: "abierta",
-    online: "Hay internet. Abriendo el entrenamiento…",
-    kioskDown: "Hay internet, pero el entrenamiento no responde. Se vuelve a intentar solo.",
+    onlineTitle: "Hay internet.",
+    onlineDetail: "Abriendo el entrenamiento…",
+    kioskDownTitle: "Hay internet, pero el entrenamiento no responde.",
+    kioskDownDetail: "Se vuelve a intentar solo.",
     noKioskUrl: "Este equipo no tiene la dirección del kiosco. Definí KIOSK_URL en ~/.config/opencpr/booth.env y reiniciá el equipo.",
     statusFailed: "No se pudo consultar el estado del Wi-Fi.",
     offline: "Sin conexión a internet.",
     portal: "la red de este lugar pide iniciar sesión en una página web y este equipo no puede hacerlo. Pedí al lugar una red sin página de inicio de sesión, o elegí otra red.",
     portalStatus: (portal) => `Sin internet: ${portal}`,
-    portalConnecting: (ssid, portal) => `Conectado a ${ssid || "la red"}, pero ${portal}`,
     waiting: "Todavía sin internet en esta red. Esperando…",
-    waitingConnecting: (ssid) => `Conectado a ${ssid}, pero todavía sin internet. Esperando…`,
-    joiningKnown: (ssid) => `Conectando a «${ssid}»…`,
-    knownNetwork: (ssid) => `Red Wi-Fi «${ssid}»`,
+    joinedTitle: (ssid) => `Conectado a «${ssid}».`,
+    joinedDetail: "Esperando internet…",
+    joiningTitle: (ssid) => `Conectando a «${ssid}»…`,
+    joiningDetail: "Puede tardar hasta un minuto.",
     passwordFor: (ssid) => `Contraseña de «${ssid}»`,
-    joining: (ssid) => `Conectando a «${ssid}»… puede tardar hasta un minuto.`,
-    joined: (ssid) => `Conectado a «${ssid}». Comprobando internet…`,
     kioskNotYet: "El entrenamiento todavía no responde. Revisá que el equipo tenga internet.",
     errors: {
       wrong_password: "La contraseña no es correcta. Revisala e intentá de nuevo.",
@@ -333,13 +337,16 @@ const KEYS_PER_ROW = 10;
 const DOUBLE_TAP_MS = 400;
 
 const elements = Object.fromEntries(
-  ["connecting", "connecting-status", "choose-wifi", "wifi", "status", "open-kiosk", "message", "network-view", "refresh", "network-note", "networks", "password-view",
-    "password-title", "password", "toggle-password", "password-message", "keyboard", "cancel", "connect"]
+  ["status", "open-kiosk", "message", "network-view", "refresh", "network-note", "networks-title", "networks", "password-view",
+    "password-title", "password", "toggle-password", "password-message", "keyboard", "cancel", "connect",
+    "modal", "modal-spinner", "modal-warning", "modal-title", "modal-detail", "choose-network"]
     .map((id) => [id, document.getElementById(id)]),
 );
 
 const state = {
-  selected: null, connecting: false, page: "letters", shift: "off", lastShiftTap: 0, noDevice: false, wifiShown: false, leaving: false,
+  selected: null, connecting: false, page: "letters", shift: "off", lastShiftTap: 0, noDevice: false, leaving: false,
+  loadingNetworks: false, networksRetry: null, emptySince: Date.now(),
+  status: null, kioskDown: false, reachablePolls: 0, modalDismissed: false, picked: null, attempt: Promise.resolve(),
 };
 
 function translatePage() {
@@ -376,17 +383,8 @@ function openKiosk() {
   window.location.replace(KIOSK_TARGET);
 }
 
-function setStatus(text, connectingText = text) {
-  elements.status.textContent = text;
-  elements["connecting-status"].textContent = connectingText;
-}
-
-function showWifi() {
-  if (state.wifiShown || state.leaving) return;
-  state.wifiShown = true;
-  elements.connecting.hidden = true;
-  elements.wifi.hidden = false;
-  loadNetworks();
+function setStatus(text) {
+  if (elements.status.textContent !== text) elements.status.textContent = text;
 }
 
 async function kioskReachable() {
@@ -424,66 +422,126 @@ function signalBars(signal) {
   return bars;
 }
 
-function showMessage(text, kind) {
+function showMessage(text) {
   for (const element of [elements.message, elements["password-message"]]) {
     element.textContent = "";
     element.hidden = true;
   }
   const target = elements["password-view"].hidden ? elements.message : elements["password-message"];
   target.textContent = text || "";
-  target.className = `message ${kind || "error"}`;
+  target.className = "message error";
   target.hidden = !text;
 }
 
+function wifiStuck() {
+  return state.emptySince !== null && Date.now() - state.emptySince >= WIFI_STUCK_MS;
+}
+
+function modalContent() {
+  const { status } = state;
+  if (state.picked) return { title: T.joiningTitle(state.picked.ssid), detail: T.joiningDetail };
+  if (!status) return { title: T.checking };
+  if (status.connectivity === "full") {
+    if (!KIOSK_TARGET) return null;
+    return state.kioskDown
+      ? { title: T.kioskDownTitle, detail: T.kioskDownDetail }
+      : { title: T.onlineTitle, detail: T.onlineDetail };
+  }
+  if (status.connectivity === "portal") return null;
+  if (status.ssid) return { title: T.joinedTitle(status.ssid), detail: T.joinedDetail };
+  if (status.knownSsid) return { title: T.joiningTitle(status.knownSsid) };
+  if (elements.networks.childElementCount) return null;
+  if (wifiStuck()) return { title: T.stuckTitle, detail: T.stuckDetail, failed: true };
+  return { title: state.noDevice ? T.startingAdapter : T.searching };
+}
+
+function renderModal() {
+  const content = state.modalDismissed ? null : modalContent();
+  if (!content) {
+    if (!elements.modal.open) return;
+    elements.modal.close();
+    if (elements["password-view"].hidden) elements["networks-title"].focus();
+    return;
+  }
+  const { title, detail = "", failed = false } = content;
+  if (!elements.modal.open) elements.modal.showModal();
+  if (elements["modal-title"].textContent !== title) elements["modal-title"].textContent = title;
+  if (elements["modal-detail"].textContent !== detail) elements["modal-detail"].textContent = detail;
+  elements["modal-detail"].hidden = !detail;
+  elements["modal-spinner"].hidden = failed;
+  elements["modal-warning"].toggleAttribute("hidden", !failed);
+}
+
+function dismissModal() {
+  state.modalDismissed = true;
+  if (state.picked) {
+    state.picked = null;
+    closePassword();
+  }
+  renderModal();
+}
+
 function renderStatus(status) {
+  state.status = status;
+  if (status.connectivity !== "full") state.kioskDown = false;
   // Venues that block NetworkManager's connectivity check report "limited" while the kiosk still
   // loads, so the button stays as an escape hatch whenever there is any connection at all.
   elements["open-kiosk"].hidden = !KIOSK_TARGET || status.connectivity === "none";
   const deviceAppeared = state.noDevice && Boolean(status.device);
+  const deviceLost = !state.noDevice && !status.device;
   state.noDevice = !status.device;
-  if (state.noDevice) {
-    elements["network-view"].hidden = true;
-    elements["password-view"].hidden = true;
-  } else if (deviceAppeared && state.wifiShown) {
-    elements["network-view"].hidden = false;
-    loadNetworks();
+  if (deviceLost) {
+    closePassword();
+    elements.networks.replaceChildren();
+    state.emptySince ??= Date.now();
   }
+  if (deviceAppeared) loadNetworks();
+  renderNetworkNote();
   if (status.connectivity === "full") {
-    setStatus(KIOSK_TARGET ? T.online : T.noKioskUrl);
-    return;
-  }
-  if (state.noDevice) {
-    setStatus(T.errors.no_device);
+    if (!KIOSK_TARGET) setStatus(T.noKioskUrl);
+    else if (state.kioskDown) setStatus(`${T.kioskDownTitle} ${T.kioskDownDetail}`);
+    else setStatus(`${T.onlineTitle} ${T.onlineDetail}`);
     return;
   }
   if (status.connectivity === "portal") {
-    setStatus(T.portalStatus(T.portal), T.portalConnecting(status.ssid, T.portal));
+    setStatus(T.portalStatus(T.portal));
     return;
   }
   if (status.ssid) {
-    setStatus(T.waiting, T.waitingConnecting(status.ssid));
+    setStatus(T.waiting);
     return;
   }
   if (status.knownSsid) {
-    setStatus(T.joiningKnown(status.knownSsid), T.knownNetwork(status.knownSsid));
+    setStatus(T.joiningTitle(status.knownSsid));
     return;
   }
   setStatus(T.offline);
+}
+
+function choosingNetwork() {
+  return state.connecting || !elements["password-view"].hidden;
 }
 
 async function pollStatus() {
   try {
     const status = await callHelper("/wifi/status");
     renderStatus(status);
-    if (KIOSK_TARGET && ["full", "unknown"].includes(status.connectivity)) {
-      if (await kioskReachable()) {
+    if (KIOSK_TARGET && !choosingNetwork() && ["full", "unknown"].includes(status.connectivity)) {
+      const reachable = await kioskReachable();
+      if (choosingNetwork()) return;
+      state.reachablePolls = reachable ? state.reachablePolls + 1 : 0;
+      if (state.reachablePolls >= REACHABLE_POLLS_TO_OPEN) {
         openKiosk();
         return;
       }
-      if (status.connectivity === "full") setStatus(T.kioskDown);
+      state.kioskDown = !reachable;
+      renderStatus(status);
+    } else {
+      state.reachablePolls = 0;
     }
-    if (status.knownInRange === false) showWifi();
   } catch (error) {
+    state.status = {};
+    renderModal();
     setStatus(T.statusFailed);
   } finally {
     if (!state.leaving) window.setTimeout(pollStatus, STATUS_POLL_MS);
@@ -496,16 +554,37 @@ function signalLabel(signal) {
   return T.signalWeak;
 }
 
+function retryNetworks() {
+  if (state.leaving) return;
+  if (choosingNetwork()) {
+    scheduleNetworksRetry();
+    return;
+  }
+  loadNetworks();
+}
+
+function scheduleNetworksRetry() {
+  state.networksRetry = window.setTimeout(retryNetworks, NETWORKS_RETRY_MS);
+}
+
+function renderNetworkNote() {
+  const note = elements["network-note"];
+  const stuck = wifiStuck();
+  note.hidden = elements.networks.childElementCount > 0;
+  note.className = stuck ? "message error" : "note";
+  note.textContent = stuck ? `${T.stuckTitle} ${T.stuckDetail}` : state.noDevice ? T.startingAdapter : T.searching;
+  renderModal();
+}
+
 async function loadNetworks() {
-  if (state.noDevice) return;
+  if (state.noDevice || state.loadingNetworks) return;
+  state.loadingNetworks = true;
+  window.clearTimeout(state.networksRetry);
   elements.refresh.disabled = true;
-  elements["network-note"].hidden = false;
-  elements["network-note"].textContent = T.searching;
   elements.networks.replaceChildren();
+  renderNetworkNote();
   try {
-    const { networks } = await callHelper("/wifi/networks");
-    elements["network-note"].hidden = networks.length > 0;
-    elements["network-note"].textContent = T.noNetworks;
+    const { networks } = await callHelper("/wifi/networks").catch(() => ({ networks: [] }));
     for (const network of networks) {
       const button = document.createElement("button");
       button.type = "button";
@@ -533,22 +612,29 @@ async function loadNetworks() {
       item.append(button);
       elements.networks.append(item);
     }
-  } catch (error) {
-    elements["network-note"].textContent = T.errors[error.code] || T.searchFailed;
   } finally {
+    state.loadingNetworks = false;
     elements.refresh.disabled = false;
+    if (elements.networks.childElementCount) {
+      state.emptySince = null;
+    } else {
+      state.emptySince ??= Date.now();
+      scheduleNetworksRetry();
+    }
+    renderNetworkNote();
   }
 }
 
 function selectNetwork(network) {
   showMessage(null);
+  state.modalDismissed = true;
   state.selected = network;
   if (!network.secure) {
     connect();
     return;
   }
   elements.password.value = "";
-  setPasswordVisible(false);
+  setPasswordVisible(true);
   state.page = "letters";
   state.shift = "off";
   elements["password-title"].textContent = T.passwordFor(network.ssid);
@@ -562,37 +648,41 @@ function closePassword() {
   elements.password.value = "";
   elements["password-message"].hidden = true;
   elements["password-view"].hidden = true;
-  elements["network-view"].hidden = state.noDevice;
-}
-
-function setConnecting(connecting) {
-  state.connecting = connecting;
-  for (const button of document.querySelectorAll("button")) button.disabled = connecting;
+  elements["network-view"].hidden = false;
 }
 
 async function connect() {
   const network = state.selected;
-  if (!network || state.connecting) return;
+  if (!network || state.picked) return;
+  const pick = { ssid: network.ssid };
+  const body = JSON.stringify({ ssid: network.ssid, password: network.secure ? elements.password.value : null });
+  // A failed attempt makes the helper delete every profile added since it began, so attempts never overlap.
+  const attempt = state.attempt.catch(() => {}).then(() => state.picked === pick &&
+    callHelper("/wifi/connect", { method: "POST", headers: { "Content-Type": "application/json" }, body }));
+  Object.assign(state, { picked: pick, attempt, connecting: true, modalDismissed: false });
+  showMessage(null);
+  renderModal();
   let rescan = false;
-  setConnecting(true);
-  showMessage(T.joining(network.ssid), "info");
   try {
-    await callHelper("/wifi/connect", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ssid: network.ssid, password: network.secure ? elements.password.value : null }),
-    });
+    await attempt;
+    if (state.picked !== pick) return;
+    state.picked = null;
+    state.status = { ssid: network.ssid };
     closePassword();
-    showMessage(T.joined(network.ssid), "info");
+    renderModal();
   } catch (error) {
+    if (state.picked !== pick) return;
+    state.picked = null;
+    state.modalDismissed = true;
     if (error.code === "wrong_password") elements.password.value = "";
     if (!network.secure || error.code === "not_found") {
       closePassword();
       rescan = true;
     }
+    renderModal();
     showMessage(T.errors[error.code] || T.errors.failed);
   } finally {
-    setConnecting(false);
+    if (state.attempt === attempt) state.connecting = false;
   }
   if (rescan) loadNetworks();
 }
@@ -628,7 +718,6 @@ function keyButton(label, onPress, { grow = 1, fn = false, pressed, ariaLabel } 
   if (fn) button.className = "fn";
   if (pressed !== undefined) button.setAttribute("aria-pressed", String(pressed));
   if (ariaLabel) button.setAttribute("aria-label", ariaLabel);
-  button.disabled = state.connecting;
   button.addEventListener("click", onPress);
   return button;
 }
@@ -687,11 +776,12 @@ elements["open-kiosk"].addEventListener("click", async () => {
     openKiosk();
     return;
   }
-  elements["open-kiosk"].disabled = state.connecting;
+  elements["open-kiosk"].disabled = false;
   showMessage(T.kioskNotYet);
 });
-elements["choose-wifi"].addEventListener("click", showWifi);
-elements.refresh.addEventListener("click", () => { showMessage(null); loadNetworks(); });
+elements["choose-network"].addEventListener("click", dismissModal);
+elements.modal.addEventListener("cancel", (event) => { event.preventDefault(); dismissModal(); });
+elements.refresh.addEventListener("click", () => { state.modalDismissed = true; showMessage(null); loadNetworks(); });
 elements.cancel.addEventListener("click", closePassword);
 elements.connect.addEventListener("click", connect);
 elements["toggle-password"].addEventListener("click", () => setPasswordVisible(elements.password.type === "password"));
@@ -701,8 +791,9 @@ elements.password.addEventListener("keydown", (event) => {
 
 translatePage();
 setStatus(T.checking);
+renderModal();
 pollStatus();
-window.setTimeout(showWifi, KIOSK_TARGET ? SHOW_WIFI_AFTER_MS : 0);
+loadNetworks();
 </script>
 </body>
 </html>
