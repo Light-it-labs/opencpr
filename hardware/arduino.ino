@@ -18,10 +18,10 @@
 // Protocol, one JSON object per line, 115200 baud.
 //
 //   device → host
-//     {"type":"ready","baselineMm":78.4,"baselineOk":true,"deviceId":"<uuid>","scale":1.3}
+//     {"type":"ready","baselineMm":78.4,"baselineOk":true,"deviceId":"<uuid>","scale":1.3,"reboundAllowanceMm":0}
 //     {"type":"heartbeat","sensorOk":true,"depthMm":1.2}
 //     {"type":"compression","timestampMs":1234,"startDepthMm":2.1,"endDepthMm":54.3}
-//     {"type":"error","code":"sensor|calibration|scale","message":"..."}
+//     {"type":"error","code":"sensor|calibration|scale|allowance","message":"..."}
 //
 //   deviceId names this board for good. The host uses it as the kiosk ID, so a
 //   new domain, browser or computer is still the same kiosk.
@@ -30,6 +30,7 @@
 //   "calibration" means the device is fine but a baseline request was refused —
 //   the previous baseline is still in force.
 //   "scale" means an 'S' value was out of range; the stored scale is unchanged.
+//   "allowance" is the same for an 'A' value.
 //
 //   host → device
 //     'R'  reset session tracking (between participants)
@@ -37,6 +38,8 @@
 //     'S<scale>\n'  store this manikin's depth scale (e.g. "S1.0"), answered
 //                   with a ready frame. Set once per installation by a person
 //                   on the serial port; the kiosk never sends it.
+//     'A<mm>\n'     store this manikin's rebound allowance (e.g. "A8"), set and
+//                   answered like 'S'.
 // ===========================================================================
 
 // --------------------------- Detection ---------------------------
@@ -103,6 +106,13 @@ const float defaultChestTravelScale = sensorTravelAtClickMm / clickerDepthMm;
 const float minChestTravelScale = 0.5;
 const float maxChestTravelScale = 2.0;
 
+// --------------------------- Rebound allowance ---------------------------
+// An older chest sinks a few millimetres while it is being used and only
+// recovers once left alone, so a full release still reads above zero. This is
+// subtracted from startDepthMm only; it equally hides that much real leaning,
+// so keep it at 0 unless the manikin needs it.
+const float maxReboundAllowanceMm = 15.0;
+
 // --------------------------- Baseline ---------------------------
 const int calibrationSamples = 21;
 const float maxBaselineSpreadMm = 12.0;
@@ -138,6 +148,10 @@ static const int SCALE_MARKER_ADDR = DEVICE_ID_ADDR + DEVICE_ID_BYTES;
 static const uint8_t SCALE_MARKER[2] = {0x5C, 0xA1};
 static const int SCALE_ADDR = SCALE_MARKER_ADDR + 2;
 
+static const int ALLOWANCE_MARKER_ADDR = SCALE_ADDR + sizeof(float);
+static const uint8_t ALLOWANCE_MARKER[2] = {0xA7, 0x3E};
+static const int ALLOWANCE_ADDR = ALLOWANCE_MARKER_ADDR + 2;
+
 // =================== STATE ===================
 VL53L4CD sensor(&Wire, -1);
 
@@ -147,6 +161,7 @@ float baselineMm = 0;
 bool baselineTrusted = false;
 char deviceId[37]; // UUID text plus terminator
 float chestTravelScale = defaultChestTravelScale;
+float reboundAllowanceMm = 0;
 
 bool armed = false;
 float peakDepthMm = 0;   // deepest point of the stroke in progress
@@ -165,6 +180,11 @@ bool reportedSensorFault = false;
 // Clearing WDRF before main() runs stops a watchdog reset from turning into a
 // boot loop on bootloaders that leave the flag set.
 uint8_t mcusrMirror __attribute__((section(".noinit")));
+
+// Survives a reset but not a power cut, which tells the two apart; the
+// bootloader clears MCUSR before the sketch can read it.
+uint32_t poweredMarker __attribute__((section(".noinit")));
+static const uint32_t POWERED_MARKER = 0x43505242;
 void clearWatchdogEarly(void) __attribute__((naked)) __attribute__((used))
 __attribute__((section(".init3")));
 
@@ -187,14 +207,30 @@ bool initSensor();
 void loadDeviceId();
 void loadChestTravelScale();
 void storeChestTravelScale();
+void loadReboundAllowance();
+void storeReboundAllowance();
+void releaseSensorBus();
 
 // =================== SETUP ===================
 void setup()
 {
+  // Data sent while the PC is still starting can leave the Uno's USB chip
+  // stuck until it loses power. Stay silent after a power-on: the host resets
+  // the board when it opens the port, and only then is it ready to listen.
+  if (poweredMarker != POWERED_MARKER)
+  {
+    poweredMarker = POWERED_MARKER;
+    while (true)
+    {
+    }
+  }
+
   Serial.begin(115200);
   loadDeviceId();
   loadChestTravelScale();
+  loadReboundAllowance();
 
+  releaseSensorBus();
   Wire.begin();
   // A glitch on SDA used to be able to block Wire forever, which stopped the
   // sketch dead with no indication to the host. Reset the bus instead.
@@ -275,7 +311,7 @@ void loop()
             JsonDocument doc;
             doc["type"] = "compression";
             doc["timestampMs"] = now;
-            doc["startDepthMm"] = troughDepthMm;
+            doc["startDepthMm"] = max(0.0f, troughDepthMm - reboundAllowanceMm);
             doc["endDepthMm"] = peakDepthMm;
             serializeJson(doc, Serial);
             Serial.println();
@@ -327,6 +363,24 @@ void loop()
 }
 
 // =================== HELPERS ===================
+
+// The sensor keeps its power when the board restarts. If that happens in the
+// middle of a read, it holds SDA low until it gets the clock pulses it is
+// waiting for, and the sensor library then waits forever without an error.
+void releaseSensorBus()
+{
+  pinMode(SDA, INPUT_PULLUP);
+  pinMode(SCL, INPUT_PULLUP);
+
+  for (uint8_t i = 0; i < 18 && digitalRead(SDA) == LOW; i++)
+  {
+    digitalWrite(SCL, LOW);
+    pinMode(SCL, OUTPUT);
+    delayMicroseconds(10);
+    pinMode(SCL, INPUT_PULLUP);
+    delayMicroseconds(10);
+  }
+}
 
 bool initSensor()
 {
@@ -385,6 +439,7 @@ void emitReady(bool baselineOk)
   doc["baselineOk"] = baselineOk;
   doc["deviceId"] = deviceId;
   doc["scale"] = chestTravelScale;
+  doc["reboundAllowanceMm"] = reboundAllowanceMm;
   serializeJson(doc, Serial);
   Serial.println();
 }
@@ -443,6 +498,23 @@ void handleHostCommands()
       else
       {
         emitError("scale", "Refused: scale must be between 0.5 and 2.0, e.g. S1.0");
+      }
+    }
+    else if (command == 'A' || command == 'a')
+    {
+      const String value = Serial.readStringUntil('\n');
+      const float requested = value.toFloat();
+
+      if (isDigit(value.charAt(0)) && requested <= maxReboundAllowanceMm)
+      {
+        reboundAllowanceMm = requested;
+        storeReboundAllowance();
+        resetSession();
+        emitReady(baselineTrusted);
+      }
+      else
+      {
+        emitError("allowance", "Refused: allowance must be between 0 and 15 mm, e.g. A8");
       }
     }
   }
@@ -651,4 +723,30 @@ void storeChestTravelScale()
   EEPROM.put(SCALE_ADDR, chestTravelScale);
   EEPROM.update(SCALE_MARKER_ADDR, SCALE_MARKER[0]);
   EEPROM.update(SCALE_MARKER_ADDR + 1, SCALE_MARKER[1]);
+}
+
+void loadReboundAllowance()
+{
+  const bool stored = EEPROM.read(ALLOWANCE_MARKER_ADDR) == ALLOWANCE_MARKER[0] &&
+                      EEPROM.read(ALLOWANCE_MARKER_ADDR + 1) == ALLOWANCE_MARKER[1];
+
+  if (!stored)
+  {
+    return;
+  }
+
+  float allowance = 0;
+  EEPROM.get(ALLOWANCE_ADDR, allowance);
+
+  if (allowance >= 0 && allowance <= maxReboundAllowanceMm)
+  {
+    reboundAllowanceMm = allowance;
+  }
+}
+
+void storeReboundAllowance()
+{
+  EEPROM.put(ALLOWANCE_ADDR, reboundAllowanceMm);
+  EEPROM.update(ALLOWANCE_MARKER_ADDR, ALLOWANCE_MARKER[0]);
+  EEPROM.update(ALLOWANCE_MARKER_ADDR + 1, ALLOWANCE_MARKER[1]);
 }

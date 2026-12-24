@@ -19,6 +19,7 @@ USER_UNIT_DIR="$HOME/.config/systemd/user"
 KIOSK_SERVICE="opencpr-kiosk.service"
 WIFI_SERVICE="opencpr-wifi-helper.service"
 WIFI_POLKIT_RULE="/etc/polkit-1/rules.d/50-opencpr-wifi.rules"
+RELEASE_UPGRADES="/etc/update-manager/release-upgrades"
 KIOSK_SCRIPT="$HOME/.local/bin/gnome-kiosk-script"
 
 step() { echo; echo "==> $*"; }
@@ -146,6 +147,20 @@ step "GNOME Kiosk session for $KIOSK_USER"
 install -D -m 0755 "$SCRIPT_DIR/gnome-kiosk-script" "$KIOSK_SCRIPT"
 wrote "$KIOSK_SCRIPT"
 "$SCRIPT_DIR/switch-session.sh" kiosk
+
+step "No update or crash popups in the kiosk session"
+# A user autostart entry replaces the system one of the same name, so these copies run
+# everywhere but GNOME Kiosk; update-notifier also owns the crash-report popup.
+for entry in update-notifier.desktop ubuntu-advantage-notification.desktop; do
+  [ -f "/etc/xdg/autostart/$entry" ] || continue
+  { grep -v '^NotShowIn=' "/etc/xdg/autostart/$entry"; echo 'NotShowIn=KDE;GNOME-Kiosk;'; } >"$TMP_DIR/$entry"
+  install -D -m 0644 "$TMP_DIR/$entry" "$HOME/.config/autostart/$entry"
+  wrote "$HOME/.config/autostart/$entry"
+done
+
+step "No Ubuntu release upgrades"
+printf '[DEFAULT]\nPrompt=never\n' >"$TMP_DIR/release-upgrades"
+install_root_file 0644 "$TMP_DIR/release-upgrades" "$RELEASE_UPGRADES"
 
 step "Wi-Fi helper"
 sed "s|__KIOSK_USER__|$KIOSK_USER|g" "$SCRIPT_DIR/50-opencpr-wifi.rules" >"$TMP_DIR/50-opencpr-wifi.rules"

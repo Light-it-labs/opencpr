@@ -215,7 +215,8 @@ def kiosk_reachable(kiosk_origin, opener=urllib.request.urlopen):
 def wifi_networks(device):
     try:
         output = list_networks(device, "yes")
-    except NmcliError:
+    except NmcliError as error:
+        sys.stderr.write(f"Wi-Fi rescan failed, using the cached list: {error}\n")
         # NetworkManager refuses a rescan right after another one; the cached list is still current.
         output = list_networks(device, "no")
     return parse_networks(output)
