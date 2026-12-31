@@ -5,7 +5,6 @@ import { env, logger } from "@/config";
 import { UnauthorizedError } from "@/exceptions";
 import { type User } from "@/models";
 import {
-  AccessRequestsRepository,
   AuthSessionsRepository,
   MagicLinksRepository,
   PasskeysRepository,
@@ -14,7 +13,6 @@ import {
 import { AuthEmailService } from "@/services";
 
 import { Sentry } from "../config/sentry";
-import { AccessRequestsLogic } from "./admin/access-requests.logic";
 
 /** A week keeps a user signed in between working sessions without going stale. */
 const SESSION_TTL_DAYS = 7;
@@ -44,82 +42,62 @@ const userView = async (
   passkeysCount: await PasskeysRepository.countByUser(user.id),
 });
 
+const issueMagicLink = async (user: Pick<User, "id" | "email">) => {
+  const now = new Date();
+  const recent = await MagicLinksRepository.issuedSince(
+    user.id,
+    subHours(now, 1),
+  );
+  const isCoolingDown =
+    recent.latestAt !== null &&
+    isAfter(recent.latestAt, subSeconds(now, MAGIC_LINK_COOLDOWN_SECONDS));
+
+  if (isCoolingDown || recent.total >= MAGIC_LINKS_PER_HOUR) {
+    logger.info({ action: "magic_link_throttled", userId: user.id });
+    return;
+  }
+
+  const token = randomBytes(MAGIC_LINK_TOKEN_BYTES).toString("base64url");
+  const ttlMinutes = MAGIC_LINK_TTL_MINUTES;
+
+  await MagicLinksRepository.issue({
+    userId: user.id,
+    tokenHash: hashToken(token),
+    expiresAt: addMinutes(now, ttlMinutes),
+  });
+
+  await AuthEmailService.sendMagicLink({
+    to: user.email,
+    ttlMinutes,
+    url: `${env.ADMIN_APP_URL.replace(/\/+$/, "")}/login?token=${token}`,
+  });
+  logger.info({ action: "magic_link_sent", userId: user.id });
+};
+
 export const AuthLogic = {
   /**
    * Access is by invite, so an unknown or revoked email gets no email and no
-   * token, only an access request for an admin to review. The caller cannot
-   * tell: the response is identical either way.
+   * token. The caller cannot tell: the response is identical either way.
    */
   requestMagicLink: async (rawEmail: string) => {
     const email = rawEmail.trim().toLowerCase();
     const user = await UsersRepository.getByEmail(email);
 
     if (!user) {
-      // A failure here must not turn into an error only unknown emails get.
-      const filed = await AccessRequestsRepository.record(email).catch(
-        (error: unknown) => {
-          logger.error({
-            action: "access_request_record_failed",
-            error: error instanceof Error ? error.message : "unknown",
-          });
-          Sentry.captureException(error);
-          return undefined;
-        },
-      );
-
-      // Not awaited, like the magic link below: the admins' notices must not
-      // make an unknown email take longer to answer than a known one. Only a
-      // request that is new to the admins is announced, so asking again does
-      // not nag them.
-      if (filed?.isNewlyPending) {
-        void AccessRequestsLogic.notifyAdmins({
-          email,
-          requestedAt: new Date(),
-        });
-      }
       return;
     }
-
-    const now = new Date();
-    const recent = await MagicLinksRepository.issuedSince(
-      user.id,
-      subHours(now, 1),
-    );
-    const isCoolingDown =
-      recent.latestAt !== null &&
-      isAfter(recent.latestAt, subSeconds(now, MAGIC_LINK_COOLDOWN_SECONDS));
-
-    if (isCoolingDown || recent.total >= MAGIC_LINKS_PER_HOUR) {
-      logger.info({ action: "magic_link_throttled", userId: user.id });
-      return;
-    }
-
-    const token = randomBytes(MAGIC_LINK_TOKEN_BYTES).toString("base64url");
-    const ttlMinutes = MAGIC_LINK_TTL_MINUTES;
-
-    await MagicLinksRepository.issue({
-      userId: user.id,
-      tokenHash: hashToken(token),
-      expiresAt: addMinutes(now, ttlMinutes),
-    });
 
     // Not awaited: an invited and an unknown email must take the same time to
-    // answer, or the delay itself says which is which. A delivery failure is
-    // logged without its payload, which holds the link, and never surfaces.
-    void AuthEmailService.sendMagicLink({
-      to: user.email,
-      ttlMinutes,
-      url: `${env.ADMIN_APP_URL.replace(/\/+$/, "")}/login?token=${token}`,
-    })
-      .then(() => logger.info({ action: "magic_link_sent", userId: user.id }))
-      .catch((error: unknown) => {
-        logger.error({
-          action: "magic_link_send_failed",
-          userId: user.id,
-          error: error instanceof Error ? error.message : "unknown",
-        });
-        Sentry.captureException(error);
+    // answer, or the delay itself says which is which. A failure is logged
+    // without its payload, which holds the link, and never surfaces.
+    void issueMagicLink(user).catch((error: unknown) => {
+      logger.error({
+        action: "magic_link_send_failed",
+        userId: user.id,
+        error: error instanceof Error ? error.message : "unknown",
       });
+      Sentry.captureException(error);
+    });
   },
 
   consumeMagicLink: async (token: string) => {

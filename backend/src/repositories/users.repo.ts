@@ -63,14 +63,6 @@ export const UsersRepository = {
       .where(eq(users.id, id));
   },
 
-  /** Active users only: a revoked admin must not keep getting portal notices. */
-  listActiveByRole: async (role: UserRole) =>
-    await db
-      .select({ id: users.id, email: users.email, name: users.name })
-      .from(users)
-      .where(and(eq(users.role, role), isNull(users.deletedAt)))
-      .orderBy(asc(users.email)),
-
   /** Everyone, revoked included, so the user page can show who lost access. */
   listAll: async () =>
     await db
@@ -79,11 +71,11 @@ export const UsersRepository = {
       .orderBy(asc(users.createdAt), asc(users.email)),
 
   /** Unlike getByEmail this sees revoked users: an invite has to find them. */
-  findAnyByEmail: async (email: string, executor: DbExecutor = db) =>
-    await executor.query.users.findFirst({ where: eq(users.email, email) }),
+  findAnyByEmail: async (email: string) =>
+    await db.query.users.findFirst({ where: eq(users.email, email) }),
 
-  getSummary: async (id: string, executor: DbExecutor = db) => {
-    const [row] = await executor
+  getSummary: async (id: string) => {
+    const [row] = await db
       .select(userColumns)
       .from(users)
       .where(eq(users.id, id));
@@ -93,9 +85,8 @@ export const UsersRepository = {
 
   create: async (
     data: Pick<NewUser, "email" | "name" | "role" | "invitedByUserId">,
-    executor: DbExecutor = db,
   ) => {
-    const [inserted] = await executor.insert(users).values(data).$returningId();
+    const [inserted] = await db.insert(users).values(data).$returningId();
 
     if (!inserted) {
       throw new Error("User insert returned no id");
@@ -108,9 +99,8 @@ export const UsersRepository = {
   reinstate: async (
     id: string,
     data: Pick<NewUser, "name" | "role" | "invitedByUserId">,
-    executor: DbExecutor = db,
   ) => {
-    await executor
+    await db
       .update(users)
       .set({ ...data, deletedAt: null, updatedAt: new Date() })
       .where(eq(users.id, id));
@@ -124,9 +114,9 @@ export const UsersRepository = {
   },
 
   /** One row per user and location they are limited to. */
-  listLocationIds: async (userIds: string[], executor: DbExecutor = db) =>
+  listLocationIds: async (userIds: string[]) =>
     userIds.length
-      ? await executor
+      ? await db
           .select({
             userId: userLocations.userId,
             locationId: userLocations.locationId,

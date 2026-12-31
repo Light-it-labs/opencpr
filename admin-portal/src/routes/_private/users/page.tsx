@@ -23,7 +23,6 @@ import {
   viewerLocationIds,
 } from "@/services/users";
 import { errorToast } from "@/utils/error-toast";
-import { AccessRequestsSection } from "./-components/access-requests-section";
 import { EditUserLocationsDialog } from "./-components/edit-user-locations-dialog";
 import { InviteUserDialog } from "./-components/invite-user-dialog";
 import { RevokeUserDialog } from "./-components/revoke-user-dialog";
@@ -136,8 +135,6 @@ const UsersPage = () => {
           ) : null}
         </Header.Content>
       </Header.Root>
-
-      <AccessRequestsSection />
 
       <UsersFilters
         status={status}

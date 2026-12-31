@@ -5,18 +5,10 @@ import { CprSessionsLogic } from "@/logic";
 import {
   claimSessionSchema,
   createCprSessionSchema,
-  idParamSchema,
   publicIdParamSchema,
 } from "@/schemas";
 
 export const CprSessionsController = {
-  get: async (req: Request, res: Response) => {
-    const { id } = idParamSchema.parse(req.params);
-
-    const data = await CprSessionsLogic.get(id);
-    res.status(StatusCodes.OK).json({ data });
-  },
-
   getClaim: async (req: Request, res: Response) => {
     const { publicId } = publicIdParamSchema.parse(req.params);
 
