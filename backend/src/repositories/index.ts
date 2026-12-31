@@ -8,4 +8,3 @@ export * from "./magic-links.repo";
 export * from "./passkeys.repo";
 export * from "./auth-challenges.repo";
 export * from "./kiosk-alerts.repo";
-export * from "./access-requests.repo";

@@ -11,5 +11,4 @@ export * from "./magic-links.model";
 export * from "./passkeys.model";
 export * from "./auth-challenges.model";
 export * from "./kiosk-alerts.model";
-export * from "./access-requests.model";
 export * from "./user-locations.model";

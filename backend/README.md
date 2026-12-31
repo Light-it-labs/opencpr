@@ -16,9 +16,9 @@ pnpm dev
 
 ## Email
 
-Magic links, access request notices and results cards go out over SMTP through
-Nodemailer (`src/services/email/transport.ts`), so any provider works:
-SendGrid, Postmark, Amazon SES, Mailgun or your own server.
+Magic links and results cards go out over SMTP through Nodemailer
+(`src/services/email/transport.ts`), so any provider works: SendGrid,
+Postmark, Amazon SES, Mailgun or your own server.
 
 - `SMTP_HOST` (required) and `SMTP_PORT` (default `587`).
 - `SMTP_SECURE`: `true` for implicit TLS on port 465; leave `false` (default)
@@ -145,16 +145,9 @@ those with a run at one of their locations, with figures and `locations` over
 those runs only) and `GET /admin/locations`. A session at another location
 answers 404. `GET /kiosks` is admin only.
 
-Asking for a magic link with an email that has no active user still answers
-202 with the same body and sends nothing, but files an access request. A new
-email, or one approved before whose user was since revoked, becomes `pending`; a
-pending one stays pending, but its 15-day cleanup starts again; a rejected one
-is left as is. A request never signs anyone in: it lives
-in `access_requests`, apart from `users`, until an admin approves it. When a
-request becomes `pending`, every active `admin` is emailed through the
-`email-queue` worker with a "Review request" link to `ADMIN_APP_URL/users`;
-asking again while it is pending sends nothing more, and a delivery failure is
-only logged.
+Access is by invitation: an admin adds the person with `POST /admin/users`.
+Asking for a magic link with an email that has no active user still answers 202
+with the same body and sends nothing.
 
 Paginated lists take `page` (>= 1, default 1) and `limit` (1 to 100, default
 20) and answer `{ "data": [...], "pagination": { "page", "limit", "total",
@@ -190,9 +183,6 @@ With the default sort ties fall back to the row id.
 | `POST /admin/users`                                           | Admin only. Invite `{ email, name?, role, locationIds? }`. 409 if active; re-invites a revoked user with that role and those locations. 400 for an unknown location or locations on an admin. No email is sent. 201. |
 | `PATCH /admin/users/:id`                                      | Admin only. `{ role?, locationIds? }`, at least one, changes another user's role or locations; `locationIds` replaces the list. Becoming an admin clears it. 400 for yourself, an unknown location or locations on an admin. 200. |
 | `DELETE /admin/users/:id`                                    | Admin only. Revoke and end their sessions. 400 for yourself. 204.                                      |
-| `GET /admin/access-requests`                                  | Admin only. Pending access requests, newest first: `id`, `email`, `status`, `createdAt`.                           |
-| `POST /admin/access-requests/:id/approve`                     | Admin only. `{ role, locationIds? }` invites the email with that role and locations (409 if already active; 400 as for an invite) and emails a magic link. 409 unless pending. 200. |
-| `POST /admin/access-requests/:id/reject`                      | Admin only. 409 unless pending; later sign-in attempts from that email are not queued again. 200.      |
 
 `GET /admin/stats/performance` answers one object with these keys:
 
@@ -296,8 +286,6 @@ timezone. A missed or failed run raises a monitor issue.
 A second BullMQ job (`auth-cleanup`, scheduler id `auth-cleanup-daily`) runs
 daily at 03:00 (`0 3 * * *`, server timezone) and deletes rows that can never
 be used again: expired `auth_sessions`, expired `auth_challenges`, and
-`magic_links` used or expired more than a day ago, and `access_requests` still
-pending 15 days after they were last filed (rejected ones stay, so a rejection
-sticks). Sign-in never depends on it,
+`magic_links` used or expired more than a day ago. Sign-in never depends on it,
 because expiry is checked when a session, link or challenge is read. It is
 registered the same way as the kiosk health job.

@@ -21,12 +21,12 @@ export const LocationsRepository = {
     }),
 
   /** Which of these ids name a location, disabled ones included. */
-  listExistingIds: async (ids: string[], executor: DbExecutor = db) => {
+  listExistingIds: async (ids: string[]) => {
     if (!ids.length) {
       return [];
     }
 
-    const rows = await executor
+    const rows = await db
       .select({ id: locations.id })
       .from(locations)
       .where(inArray(locations.id, ids));

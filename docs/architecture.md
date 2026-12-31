@@ -16,7 +16,7 @@ OpenCPR is four pieces of software and one small board. The board measures, the 
 
 **API** ([`backend/`](../backend)). Node 24 and Express with Drizzle ORM on MySQL and BullMQ on Redis. It owns the data: locations, kiosks, participants, sessions and their compressions, and the portal's users. It re-scores every run it stores and ranks it against the day's runs at its location, links phone registrations to runs, queues the results email, renders the results card and sends it over SMTP from the email worker, and runs the scheduled kiosk health check.
 
-**Admin portal** ([`admin-portal/`](../admin-portal)). A React app for the people who run booths: fleet status, sessions with their compression charts, locations, participants, statistics, users and access requests. It signs in with magic links or passkeys and talks only to the API, under `/api/admin`.
+**Admin portal** ([`admin-portal/`](../admin-portal)). A React app for the people who run booths: fleet status, sessions with their compression charts, locations, participants, statistics and users. It signs in with magic links or passkeys and talks only to the API, under `/api/admin`.
 
 ## The life of a run
 
@@ -50,7 +50,7 @@ OpenCPR is four pieces of software and one small board. The board measures, the 
 | Serial link timing, reconnect and idle recalibration | [`frontend/src/hooks/use-serial-link.ts`](../frontend/src/hooks/use-serial-link.ts) |
 | Heartbeat interval, fault confirmation, update polling | [`frontend/src/hooks/use-kiosk-monitor.ts`](../frontend/src/hooks/use-kiosk-monitor.ts) |
 | Alert states and messages | [`backend/src/logic/kiosk-health.logic.ts`](../backend/src/logic/kiosk-health.logic.ts); the offline, stale and maintenance thresholds in [`backend/src/logic/kiosks.logic.ts`](../backend/src/logic/kiosks.logic.ts); the opening-hours rule in [`backend/src/utils/location-hours.ts`](../backend/src/utils/location-hours.ts); the schedule in [`backend/src/jobs/config.ts`](../backend/src/jobs/config.ts) |
-| Email templates and the results card | [`backend/public/`](../backend/public): `email-template.html`, `results-template.html`, `magic-link-template.html`, `access-request-template.html`; the copy in [`backend/src/services/email/email.worker.ts`](../backend/src/services/email/email.worker.ts) |
+| Email templates and the results card | [`backend/public/`](../backend/public): `email-template.html`, `results-template.html`, `magic-link-template.html`; the copy in [`backend/src/services/email/email.worker.ts`](../backend/src/services/email/email.worker.ts) |
 | The printed case | [`hardware/hardware-case/uno_case.py`](../hardware/hardware-case/uno_case.py) |
 
 Next: [FAQ](faq.md).

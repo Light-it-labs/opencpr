@@ -18,7 +18,7 @@ Built with React 19, Vite, TanStack Router, TanStack Query, TanStack Table, Reac
 | `/locations` | Create, edit and disable locations |
 | `/participants` | The people who used a booth. Admins can export them as CSV and delete them one at a time |
 | `/statistics` | Performance for a date range and location: headline figures, score bands, depth and rate distributions, compression quality, the effect of repeat attempts, the registration funnel, sessions by hour and the top sessions |
-| `/users` | Admins only. Invite, revoke and re-invite users, change their role (`admin` or `viewer`), limit a viewer to some locations, and approve or reject access requests |
+| `/users` | Admins only. Invite, revoke and re-invite users, change their role (`admin` or `viewer`), and limit a viewer to some locations |
 | `/security` | Manage your own passkeys, from the user menu in the header |
 
 ## Local setup

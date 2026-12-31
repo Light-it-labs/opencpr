@@ -2,7 +2,6 @@ import { Worker } from "bullmq";
 
 import { logger } from "@/config";
 import {
-  AccessRequestsRepository,
   AuthChallengesRepository,
   AuthSessionsRepository,
   MagicLinksRepository,
@@ -27,7 +26,6 @@ export const createAuthCleanupWorker = () =>
             AuthSessionsRepository.deleteExpired(),
             MagicLinksRepository.deleteExpired(),
             AuthChallengesRepository.deleteExpired(),
-            AccessRequestsRepository.deleteStalePending(),
           ]);
         },
         {

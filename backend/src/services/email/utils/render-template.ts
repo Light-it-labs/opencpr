@@ -33,19 +33,9 @@ export type AdminMagicLinkTemplateVars = {
   ttlMinutes: number;
 };
 
-export type AccessRequestNoticeTemplateVars = {
-  requesterEmail: string;
-  /** Already formatted for reading, with its timezone spelled out. */
-  requestedAt: string;
-  url: string;
-};
-
 export const renderTemplate = (
   vars:
-    | EmailTemplateVars
-    | ResultsImageTemplateVars
-    | AdminMagicLinkTemplateVars
-    | AccessRequestNoticeTemplateVars,
+    EmailTemplateVars | ResultsImageTemplateVars | AdminMagicLinkTemplateVars,
   htmlTemplate: string,
 ): string => {
   let html = htmlTemplate;

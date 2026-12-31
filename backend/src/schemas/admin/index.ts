@@ -1,4 +1,3 @@
-export * from "./access-requests.schema";
 export * from "./common.schema";
 export * from "./locations.schema";
 export * from "./participants.schema";

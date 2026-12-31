@@ -1,15 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { UTCDate } from "@date-fns/utc";
 import { Worker, type Processor } from "bullmq";
-import { format } from "date-fns";
 
 import { env, logger } from "@/config";
 
 import { Sentry } from "../../config/sentry";
 import { EMAIL_QUEUE_NAME, queueConnection } from "../queue/config";
 import {
-  AccessRequestNoticeJobParams,
   EMAIL_JOB_KINDS,
   EmailJobData,
   SendEmailJobParams,
@@ -29,19 +26,6 @@ const EMAIL_TEMPLATE: string = readFileSync(
 
 /** Declared once so the template var and the send() call cannot drift apart. */
 const EMAIL_SUBJECT = "Your CPR challenge results ❤️";
-
-const ACCESS_REQUEST_TEMPLATE: string = readFileSync(
-  join(process.cwd(), "public", "access-request-template.html"),
-  "utf8",
-);
-
-const ACCESS_REQUEST_SUBJECT = "New access request to the OpenCPR admin portal";
-
-/**
- * Admins can be anywhere, so the time is spelled out in UTC rather than
- * silently in the server's timezone.
- */
-const ACCESS_REQUEST_TIME_FORMAT = "MMM d, yyyy 'at' HH:mm 'UTC'";
 
 /**
  * A first run and a fifth read differently: the two paragraphs that acknowledge
@@ -84,44 +68,6 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-
-/**
- * Tells an admin someone asked for access. Same sender as the magic link, so
- * both portal emails come from one name. The requester's email is free text
- * off the login form, so it is escaped.
- */
-const sendAccessRequestNotice = async ({
-  requestedAt,
-  requesterEmail,
-  to,
-  url,
-}: AccessRequestNoticeJobParams) => {
-  try {
-    await sendMail({
-      to,
-      from: { address: env.EMAIL_FROM_ADDRESS, name: "OpenCPR Admin" },
-      subject: ACCESS_REQUEST_SUBJECT,
-      html: renderTemplate(
-        {
-          requesterEmail: escapeHtml(requesterEmail),
-          requestedAt: format(
-            new UTCDate(requestedAt),
-            ACCESS_REQUEST_TIME_FORMAT,
-          ),
-          url,
-        },
-        ACCESS_REQUEST_TEMPLATE,
-      ),
-    });
-    logger.info({ action: "access_request_notice_sent", to });
-  } catch (error) {
-    logger.error({
-      detail: `Error sending access request notice to ${to}`,
-      error,
-    });
-    throw error;
-  }
-};
 
 const sendResultsEmail = async ({
   attempt,
@@ -191,9 +137,11 @@ const sendResultsEmail = async ({
   }
 };
 
-const emailProcessor: Processor<EmailJobData> = async ({ data }) => {
-  if (data.kind === EMAIL_JOB_KINDS.accessRequestNotice) {
-    await sendAccessRequestNotice(data);
+const emailProcessor: Processor<EmailJobData> = async ({ data, id }) => {
+  // The queue can still hold notices from an earlier release. They carry no
+  // participant, so they are completed unsent, not retried.
+  if (!("participant" in data)) {
+    logger.info({ action: "email_job_skipped", jobId: id });
     return;
   }
 
@@ -223,7 +171,7 @@ emailWorker.on("failed", (job, error) => {
     scope.setExtras({
       jobId: job.id,
       attemptsMade: job.attemptsMade,
-      ...(job.data.kind !== EMAIL_JOB_KINDS.accessRequestNotice && {
+      ...("participant" in job.data && {
         participantId: job.data.participant.id,
         sessionId: job.data.session.id,
       }),

@@ -4,7 +4,7 @@ import { LocationsRepository, UsersRepository } from "@/repositories";
 import { InviteUser, UpdateUser } from "@/schemas";
 import { AuthenticatedUser } from "@/types";
 
-import { db, type DbExecutor } from "../../db";
+import { db } from "../../db";
 
 /** MySQL ER_DUP_ENTRY: a unique key already holds the value. */
 const DUPLICATE_ENTRY_ERRNO = 1062;
@@ -15,14 +15,8 @@ const isDuplicateEntry = (error: unknown) =>
   "errno" in error &&
   error.errno === DUPLICATE_ENTRY_ERRNO;
 
-const assertKnownLocations = async (
-  locationIds: string[],
-  executor: DbExecutor = db,
-) => {
-  const known = await LocationsRepository.listExistingIds(
-    locationIds,
-    executor,
-  );
+const assertKnownLocations = async (locationIds: string[]) => {
+  const known = await LocationsRepository.listExistingIds(locationIds);
 
   if (known.length !== locationIds.length) {
     throw new BadRequestError("Unknown location in locationIds.");
@@ -30,13 +24,9 @@ const assertKnownLocations = async (
 };
 
 /** An empty list means every location, which is all an admin ever has. */
-const withLocationIds = async <T extends { id: string }>(
-  users: T[],
-  executor: DbExecutor = db,
-) => {
+const withLocationIds = async <T extends { id: string }>(users: T[]) => {
   const rows = await UsersRepository.listLocationIds(
     users.map((user) => user.id),
-    executor,
   );
 
   return users.map((user) => ({
@@ -47,14 +37,14 @@ const withLocationIds = async <T extends { id: string }>(
   }));
 };
 
-const getSummary = async (id: string, executor: DbExecutor = db) => {
-  const user = await UsersRepository.getSummary(id, executor);
+const getSummary = async (id: string) => {
+  const user = await UsersRepository.getSummary(id);
 
   if (!user) {
     return undefined;
   }
 
-  const [withLocations] = await withLocationIds([user], executor);
+  const [withLocations] = await withLocationIds([user]);
 
   return withLocations;
 };
@@ -64,17 +54,15 @@ export const UsersLogic = {
 
   /**
    * Invites by adding the row; no email goes out. The invitee requests their
-   * own magic link, which only works for an email on this list. Pass a
-   * transaction to make the invite part of a larger change.
+   * own magic link, which only works for an email on this list.
    */
   invite: async (
     inviter: AuthenticatedUser,
     { email, locationIds = [], name, role }: InviteUser,
-    executor?: DbExecutor,
   ) => {
-    await assertKnownLocations(locationIds, executor);
+    await assertKnownLocations(locationIds);
 
-    const existing = await UsersRepository.findAnyByEmail(email, executor);
+    const existing = await UsersRepository.findAnyByEmail(email);
 
     if (existing && !existing.deletedAt) {
       throw new ConflictError({ entity: "user", key: "email", value: email });
@@ -85,19 +73,21 @@ export const UsersLogic = {
     if (existing) {
       // The email column is unique, so a revoked user cannot be re-inserted:
       // bringing them back reuses the row.
-      await UsersRepository.reinstate(
-        existing.id,
-        { name, role, invitedByUserId: inviter.id },
-        executor,
-      );
+      await UsersRepository.reinstate(existing.id, {
+        name,
+        role,
+        invitedByUserId: inviter.id,
+      });
       id = existing.id;
     } else {
       // Two invites for one email can both pass the lookup above; the unique
       // key settles which one wins.
-      id = await UsersRepository.create(
-        { email, name, role, invitedByUserId: inviter.id },
-        executor,
-      ).catch((error: unknown) => {
+      id = await UsersRepository.create({
+        email,
+        name,
+        role,
+        invitedByUserId: inviter.id,
+      }).catch((error: unknown) => {
         throw isDuplicateEntry(error)
           ? new ConflictError({ entity: "user", key: "email", value: email })
           : error;
@@ -105,9 +95,9 @@ export const UsersLogic = {
     }
 
     // A reinstated user gets this invite's locations, like its role.
-    await UsersRepository.replaceLocations(id, locationIds, executor);
+    await UsersRepository.replaceLocations(id, locationIds);
 
-    const user = await getSummary(id, executor);
+    const user = await getSummary(id);
 
     if (!user) {
       throw new Error("Failed to fetch invited user");

@@ -11,7 +11,6 @@ import { EMAIL_QUEUE_NAME, queueConnection } from "./config";
  */
 export const EMAIL_JOB_KINDS = {
   results: "results",
-  accessRequestNotice: "access-request-notice",
 } as const;
 
 export type SendEmailJobParams = {
@@ -24,25 +23,13 @@ export type SendEmailJobParams = {
   attempt: number;
 };
 
-export type AccessRequestNoticeJobParams = {
-  /** The admin this copy goes to; one job per admin. */
-  to: string;
-  requesterEmail: string;
-  /** ISO 8601: jobs travel as JSON, so a Date would arrive as a string anyway. */
-  requestedAt: string;
-  /** Where the admin reviews the request. */
-  url: string;
-};
-
 /**
  * Jobs queued before `kind` existed carry none and are results emails, so the
  * worker treats a missing kind as results rather than failing them.
  */
-export type EmailJobData =
-  | ({ kind: typeof EMAIL_JOB_KINDS.results } & SendEmailJobParams)
-  | ({
-      kind: typeof EMAIL_JOB_KINDS.accessRequestNotice;
-    } & AccessRequestNoticeJobParams);
+export type EmailJobData = {
+  kind: typeof EMAIL_JOB_KINDS.results;
+} & SendEmailJobParams;
 
 export const emailQueue = new Queue<EmailJobData, undefined>(EMAIL_QUEUE_NAME, {
   connection: queueConnection,

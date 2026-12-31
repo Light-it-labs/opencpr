@@ -1,4 +1,3 @@
-export * from "./access-requests.controller";
 export * from "./locations.controller";
 export * from "./participants.controller";
 export * from "./sessions.controller";
