@@ -218,12 +218,6 @@ export const CprSessionsRepository = {
     return row?.createdAt ?? undefined;
   },
 
-  get: async (id: CprSession["id"]) =>
-    await db.query.cprSessions.findFirst({
-      where: eq(cprSessions.id, id),
-      with: { location: true },
-    }),
-
   /** Runs at this location since `since` that scored higher, plus one. */
   getSessionPosition: async (
     { locationId, score }: Pick<CprSession, "locationId" | "score">,

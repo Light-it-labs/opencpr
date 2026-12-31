@@ -1,50 +1,15 @@
 import { isBefore, subHours, subSeconds } from "date-fns";
 
 import { logger } from "@/config";
-import {
-  ConflictError,
-  NotFoundError,
-  UnprocessableEntityError,
-} from "@/exceptions";
+import { ConflictError, UnprocessableEntityError } from "@/exceptions";
 import {
   CprSessionsRepository,
   LocationsRepository,
   ParticipantsRepository,
 } from "@/repositories";
-import { ClaimSession, CprSession, CreateCprSession } from "@/schemas";
+import { ClaimSession, CreateCprSession } from "@/schemas";
 import { EmailService } from "@/services";
 import { scoreSession, startOfLocalDay } from "@/utils";
-
-/**
- * What anyone may read about a run by its sequential id: the scores only. The
- * registration and public ids are what a claim is made with, and the ids are
- * guessable, so neither they nor who played are exposed here.
- */
-const toPublicSessionResult = ({
-  averageBpm,
-  averageCompressionEndDepthMm,
-  compressionsOnBpmRange,
-  createdAt,
-  durationMs,
-  id,
-  locationId,
-  score,
-  totalCompressions,
-  totalFullCompressions,
-  totalFullRebounds,
-}: CprSession) => ({
-  id,
-  locationId,
-  score,
-  totalCompressions,
-  totalFullCompressions,
-  totalFullRebounds,
-  averageCompressionEndDepthMm,
-  compressionsOnBpmRange,
-  averageBpm,
-  durationMs,
-  createdAt,
-});
 
 /** Emails are matched case-insensitively, as the participants lookup does. */
 const isSameEmail = (stored: string | null, submitted: string) =>
@@ -74,19 +39,6 @@ const reserveResultsEmail = (participantId: string) =>
   );
 
 export const CprSessionsLogic = {
-  get: async (id: CprSession["id"]) => {
-    const session = await CprSessionsRepository.get(id);
-    if (!session) {
-      throw new NotFoundError({ entity: "CPR session", value: id });
-    }
-
-    const position = await CprSessionsRepository.getSessionPosition(
-      session,
-      startOfToday(session.location.timezone),
-    );
-    return { ...toPublicSessionResult(session), position };
-  },
-
   /**
    * Has a phone registration landed for this visit yet? Polled by the kiosk.
    * The first name lets the booth check a replay is still the same person

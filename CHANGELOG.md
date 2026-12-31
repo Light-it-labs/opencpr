@@ -20,6 +20,7 @@ All notable changes to OpenCPR are listed here. The format follows [Keep a Chang
 ### Removed
 
 - The unused PM2 cluster config (`backend/ecosystem.config.cjs`). It ran one API process per CPU, and each process keeps its own rate-limit counters, so it multiplied every limit. The Docker image runs a single process.
+- The unused `GET /cpr-sessions/:id` endpoint. Neither the kiosk nor the admin portal calls it.
 
 ### Security
 

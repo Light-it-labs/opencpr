@@ -73,13 +73,6 @@ and the kiosk uses `publicId` to match the answer to the run on screen.
 Sending a `publicId` that is already stored saves nothing new and answers the
 same shape for the stored run.
 
-`GET /cpr-sessions/:id` is public and the ids are sequential, so it answers
-with the run's scores only: `id`, `locationId`, `score`, `totalCompressions`,
-`totalFullCompressions`, `totalFullRebounds`, `averageCompressionEndDepthMm`,
-`compressionsOnBpmRange`, `averageBpm`, `durationMs`, `createdAt` and
-`position`. It never returns `publicId`, `registrationId` or who played. An
-unknown id answers 404.
-
 `POST /cpr-sessions/:registrationId/claim` is the phone form. First and last
 name take letters, spaces, apostrophes, hyphens and periods. The first claim on
 a registration wins: a claim with another email answers 409, and the same email
